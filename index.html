@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KCD2 Bandit Activity Tracker</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Georgia, serif; background: #1a1714; color: #e8dec8; height: 100vh; display: flex; flex-direction: column; }
+    header {
+      background: #26201a; border-bottom: 2px solid #5c4934; padding: 10px 16px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    h1 { font-size: 1.15rem; color: #d4af37; letter-spacing: 0.5px; }
+    .controls { display: flex; gap: 8px; align-items: center; }
+    button, select, input, textarea {
+      font-family: inherit; background: #332b23; color: #f0e6d2;
+      border: 1px solid #6e583f; padding: 6px 10px; border-radius: 4px;
+    }
+    button { cursor: pointer; font-weight: bold; }
+    button.active { background: #8c2d19; border-color: #d4af37; color: #fff; }
+    button:hover { background: #4a3e32; }
+    #map { flex: 1; background: #12100e; cursor: crosshair; }
+    .hint { font-size: 0.85rem; color: #b5a68e; }
+
+    /* Popup Form Styling */
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: #26201a; color: #e8dec8; border: 1px solid #8c6d46;
+    }
+    .popup-form { display: flex; flex-direction: column; gap: 6px; width: 250px; }
+    .popup-form label { font-size: 0.78rem; color: #c7b293; margin-top: 2px; }
+    .popup-form textarea { resize: vertical; min-height: 60px; }
+    .popup-form button { background: #8c2d19; margin-top: 6px; }
+    .badge {
+      display: inline-block; padding: 2px 6px; border-radius: 3px;
+      font-size: 0.75rem; font-weight: bold; text-transform: uppercase; margin-bottom: 4px;
+    }
+    .badge-Robbery { background: #b45309; color: #fff; }
+    .badge-Raid { background: #991b1b; color: #fff; }
+    .badge-POI { background: #1e40af; color: #fff; }
+    .badge-Sighting { background: #3f6212; color: #fff; }
+    .popup-meta { font-size: 0.82rem; color: #c7b293; margin: 4px 0; }
+    .popup-desc { font-size: 0.9rem; line-height: 1.35; margin-top: 6px; }
+    .doc-link { display: inline-block; margin-top: 8px; color: #d4af37; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Bohemia Bandit Intelligence Map</h1>
+    <span class="hint">Click anywhere on the map to log a robbery, raid, or POI</span>
+  </div>
+  <div class="controls">
+    <button id="btn-Trosky" class="active" onclick="switchRegion('Trosky')">Trosky Region</button>
+    <button id="btn-Kuttenberg" onclick="switchRegion('Kuttenberg')">Kuttenberg Region</button>
+    <select id="filter-type" onchange="renderMarkers()">
+      <option value="ALL">Show All Events</option>
+      <option value="Robbery">Robberies</option>
+      <option value="Raid">Raids</option>
+      <option value="POI">POIs / Hideouts</option>
+      <option value="Sighting">Sightings</option>
+    </select>
+    <button onclick="loadEvents()">Refresh Pins</button>
+  </div>
+</header>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // 1. PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW:
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzYzMk4jRKCyc__34b8bCIZa6nFCC_IjgyuUZ2ZkKhItnYV5VdoW5zZe4Cw1BUoAPdj/exec";
+
+  // 2. SET YOUR IMAGE FILENAMES & PIXEL DIMENSIONS (Width x Height):
+  const MAPS = {
+    Trosky: { image: "trosky.jpg", width: 6144, height: 6144 },
+    Kuttenberg: { image: "kuttenberg.jpg", width: 12288, height: 10240 }
+  };
+
+  let currentRegion = "Trosky";
+  let allEvents = [];
+  let imageOverlay = null;
+  const markersLayer = L.layerGroup();
+
+  // Initialize non-Earth simple coordinate map
+  const map = L.map("map", {
+    crs: L.CRS.Simple,
+    minZoom: -3,
+    maxZoom: 2,
+    zoomSnap: 0.25
+  });
+  markersLayer.addTo(map);
+
+  // Custom colored SVG pins
+  function getPinIcon(type) {
+    const colors = {
+      Robbery: "#d97706",
+      Raid: "#dc2626",
+      POI: "#2563eb",
+      Sighting: "#65a30d"
+    };
+    const color = colors[type] || "#9333ea";
+    return L.divIcon({
+      className: "custom-pin",
+      html: `<svg width="26" height="36" viewBox="0 0 24 34" xmlns="http://www.w3.org/2000/svg">
+               <path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 22 12 22s12-13 12-22c0-6.6-5.4-12-12-12z" fill="${color}" stroke="#1a1714" stroke-width="2"/>
+               <circle cx="12" cy="12" r="4.5" fill="#f0e6d2"/>
+             </svg>`,
+      iconSize: [26, 36],
+      iconAnchor: [13, 36],
+      popupAnchor: [0, -32]
+    });
+  }
+
+  function switchRegion(region) {
+    currentRegion = region;
+    document.getElementById("btn-Trosky").classList.toggle("active", region === "Trosky");
+    document.getElementById("btn-Kuttenberg").classList.toggle("active", region === "Kuttenberg");
+
+    const cfg = MAPS[region];
+    const bounds = [[0, 0], [cfg.height, cfg.width]];
+
+    if (imageOverlay) map.removeLayer(imageOverlay);
+    imageOverlay = L.imageOverlay(cfg.image, bounds).addTo(map);
+    map.fitBounds(bounds);
+    renderMarkers();
+  }
+
+  async function loadEvents() {
+    if (SCRIPT_URL.includes("PASTE_YOUR")) return;
+    try {
+      const res = await fetch(SCRIPT_URL);
+      allEvents = await res.json();
+      renderMarkers();
+    } catch (err) {
+      console.error("Error loading events:", err);
+    }
+  }
+
+  function renderMarkers() {
+    markersLayer.clearLayers();
+    const filter = document.getElementById("filter-type").value;
+
+    allEvents
+      .filter(ev => ev.region === currentRegion)
+      .filter(ev => filter === "ALL" || ev.type === filter)
+      .forEach(ev => {
+        const docHtml = ev.doc_link
+          ? `<a class="doc-link" href="${ev.doc_link}" target="_blank">Open Full Report in Google Doc &rarr;</a>`
+          : "";
+
+        const popupHtml = `
+          <div>
+            <span class="badge badge-${ev.type}">${ev.type}</span>
+            <h3>${ev.title}</h3>
+            <div class="popup-meta">
+              <strong>When:</strong> ${ev.when || "Unknown"}<br/>
+              <strong>To Whom:</strong> ${ev.whom || "Unknown"}
+            </div>
+            <div class="popup-desc">${ev.description || ""}</div>
+            ${docHtml}
+          </div>
+        `;
+        L.marker([Number(ev.y), Number(ev.x)], { icon: getPinIcon(ev.type) })
+          .bindPopup(popupHtml)
+          .addTo(markersLayer);
+      });
+  }
+
+  // Click map to drop a new pin
+  map.on("click", function(e) {
+    const y = Math.round(e.latlng.lat);
+    const x = Math.round(e.latlng.lng);
+
+    const formHtml = `
+      <form class="popup-form" onsubmit="submitPin(event, ${y}, ${x})">
+        <strong>Log Event (${currentRegion})</strong>
+        <label>Event Type</label>
+        <select id="f-type">
+          <option value="Robbery">Robbery</option>
+          <option value="Raid">Raid</option>
+          <option value="POI">POI / Hideout</option>
+          <option value="Sighting">Sighting / Intel</option>
+        </select>
+        <label>Short Title</label>
+        <input id="f-title" placeholder="e.g., Miller's Cart Ambush" required />
+        <label>When (In-Game Date / Time)</label>
+        <input id="f-when" placeholder="e.g., 12th of May, Dusk" required />
+        <label>To Whom (Victims / Faction)</label>
+        <input id="f-whom" placeholder="e.g., Rattay Merchant Guard" required />
+        <label>What Happened</label>
+        <textarea id="f-desc" placeholder="Details of the attack, loot taken, survivors..." required></textarea>
+        <label>Google Doc Report Link (Optional)</label>
+        <input id="f-doc" placeholder="https://docs.google.com/..." />
+        <button type="submit" id="f-submit">Save Pin to Map</button>
+      </form>
+    `;
+
+    L.popup().setLatLng(e.latlng).setContent(formHtml).openOn(map);
+  });
+
+  async function submitPin(e, y, x) {
+    e.preventDefault();
+    const btn = document.getElementById("f-submit");
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+
+    const payload = {
+      region: currentRegion,
+      y: y,
+      x: x,
+      type: document.getElementById("f-type").value,
+      title: document.getElementById("f-title").value,
+      when: document.getElementById("f-when").value,
+      whom: document.getElementById("f-whom").value,
+      description: document.getElementById("f-desc").value,
+      doc_link: document.getElementById("f-doc").value
+    };
+
+    try {
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      map.closePopup();
+      allEvents.push(payload);
+      renderMarkers();
+      setTimeout(loadEvents, 1500);
+    } catch (err) {
+      alert("Failed to save pin. Check your Script URL.");
+      btn.disabled = false;
+      btn.textContent = "Save Pin to Map";
+    }
+  }
+
+  // Boot up on Trosky
+  switchRegion("Trosky");
+  loadEvents();
+</script>
+</body>
+</html>
