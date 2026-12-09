@@ -95,14 +95,27 @@
   });
   markersLayer.addTo(map);
 
-  // Custom colored SVG pins
+  // Custom icons (teardrop pins for events, settlement house icon for towns)
   function getPinIcon(type) {
+    if (type === "Town") {
+      return L.divIcon({
+        className: "custom-pin",
+        html: `<svg width="30" height="30" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
+                 <rect x="2" y="2" width="24" height="24" rx="5" fill="#52525b" stroke="#1a1714" stroke-width="2"/>
+                 <polygon points="14,6 6,13 9,13 9,21 19,21 19,13 22,13" fill="#f0e6d2" stroke="#1a1714" stroke-width="1.2" stroke-linejoin="round"/>
+                 <rect x="12.5" y="15.5" width="3" height="5.5" fill="#52525b"/>
+               </svg>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15],
+        popupAnchor: [0, -15]
+      });
+    }
+
     const colors = {
       Robbery: "#d97706",
       Raid: "#dc2626",
       POI: "#2563eb",
-      Sighting: "#65a30d",
-      Town: "#71717a"
+      Sighting: "#65a30d"
     };
     const color = colors[type] || "#9333ea";
     return L.divIcon({
