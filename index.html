@@ -40,6 +40,7 @@
     .badge-Raid { background: #991b1b; color: #fff; }
     .badge-POI { background: #1e40af; color: #fff; }
     .badge-Sighting { background: #3f6212; color: #fff; }
+    .badge-Town { background: #52525b; color: #fff; }
     .popup-meta { font-size: 0.82rem; color: #c7b293; margin: 4px 0; }
     .popup-desc { font-size: 0.9rem; line-height: 1.35; margin-top: 6px; }
     .doc-link { display: inline-block; margin-top: 8px; color: #d4af37; font-size: 0.85rem; }
@@ -61,6 +62,7 @@
       <option value="Raid">Raids</option>
       <option value="POI">POIs / Hideouts</option>
       <option value="Sighting">Sightings</option>
+      <option value="Town">Towns</option>
     </select>
     <button onclick="loadEvents()">Refresh Pins</button>
   </div>
@@ -99,7 +101,8 @@
       Robbery: "#d97706",
       Raid: "#dc2626",
       POI: "#2563eb",
-      Sighting: "#65a30d"
+      Sighting: "#65a30d",
+      Town: "#71717a"
     };
     const color = colors[type] || "#9333ea";
     return L.divIcon({
@@ -183,6 +186,7 @@
           <option value="Raid">Raid</option>
           <option value="POI">POI / Hideout</option>
           <option value="Sighting">Sighting / Intel</option>
+          <option value="Town">Town / Settlement</option>
         </select>
         <label>Short Title</label>
         <input id="f-title" placeholder="e.g., Miller's Cart Ambush" required />
