@@ -3,131 +3,375 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KCD2 Bandit Activity Tracker</title>
+  <title>Bohemia Crime &amp; Bandit Intelligence Map</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: Georgia, serif; background: #1a1714; color: #e8dec8; height: 100vh; display: flex; flex-direction: column; }
+    body {
+      font-family: Georgia, serif;
+      background: #171411;
+      color: #e8dec8;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
     header {
-      background: #26201a; border-bottom: 2px solid #5c4934; padding: 10px 16px;
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      background: #231d17;
+      border-bottom: 2px solid #5c4934;
+      padding: 8px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      z-index: 1000;
     }
-    h1 { font-size: 1.15rem; color: #d4af37; letter-spacing: 0.5px; }
-    .controls { display: flex; gap: 8px; align-items: center; }
+    .title-block h1 {
+      font-size: 1.08rem;
+      color: #d4af37;
+      letter-spacing: 0.4px;
+    }
+    .title-block .hint {
+      font-size: 0.8rem;
+      color: #b5a68e;
+    }
+    .controls {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
     button, select, input, textarea {
-      font-family: inherit; background: #332b23; color: #f0e6d2;
-      border: 1px solid #6e583f; padding: 6px 10px; border-radius: 4px;
+      font-family: inherit;
+      background: #312921;
+      color: #f0e6d2;
+      border: 1px solid #6e583f;
+      padding: 5px 8px;
+      border-radius: 4px;
+      font-size: 0.84rem;
     }
-    button { cursor: pointer; font-weight: bold; }
-    button.active { background: #8c2d19; border-color: #d4af37; color: #fff; }
-    button:hover { background: #4a3e32; }
-    #map { flex: 1; background: #12100e; cursor: crosshair; }
-    .hint { font-size: 0.85rem; color: #b5a68e; }
+    button {
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      background: #463b2f;
+    }
+    button.active {
+      background: #8c2d19;
+      border-color: #d4af37;
+      color: #fff;
+    }
+    #map-container {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #map {
+      flex: 1;
+      background: #100e0c;
+      cursor: crosshair;
+    }
 
-    /* Popup Form Styling */
+    /* Legend & Status Bar */
+    .bottom-bar {
+      background: #231d17;
+      border-top: 1px solid #4d3d2c;
+      padding: 6px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: #cfc0a5;
+    }
+    .legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .legend-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1.5px solid #f0e6d2;
+      display: inline-block;
+    }
+
+    /* Popup & Form Styling */
     .leaflet-popup-content-wrapper, .leaflet-popup-tip {
-      background: #26201a; color: #e8dec8; border: 1px solid #8c6d46;
+      background: #231d17;
+      color: #e8dec8;
+      border: 1px solid #8c6d46;
     }
-    .popup-form { display: flex; flex-direction: column; gap: 6px; width: 250px; }
-    .popup-form label { font-size: 0.78rem; color: #c7b293; margin-top: 2px; }
-    .popup-form textarea { resize: vertical; min-height: 60px; }
-    .popup-form button { background: #8c2d19; margin-top: 6px; }
+    .popup-form {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      width: 280px;
+      max-height: 72vh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .popup-form label {
+      font-size: 0.75rem;
+      color: #c7b293;
+      margin-top: 2px;
+    }
+    .popup-form textarea {
+      resize: vertical;
+      min-height: 58px;
+    }
+    .popup-form button {
+      background: #8c2d19;
+      border-color: #d4af37;
+      margin-top: 6px;
+      padding: 7px;
+    }
+
+    .report-card {
+      width: 280px;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+    .report-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .symbol-box {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1.5px solid #f0e6d2;
+    }
     .badge {
-      display: inline-block; padding: 2px 6px; border-radius: 3px;
-      font-size: 0.75rem; font-weight: bold; text-transform: uppercase; margin-bottom: 4px;
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 0.7rem;
+      font-weight: bold;
+      text-transform: uppercase;
     }
-    .badge-Robbery { background: #b45309; color: #fff; }
-    .badge-Raid { background: #991b1b; color: #fff; }
-    .badge-POI { background: #1e40af; color: #fff; }
-    .badge-Sighting { background: #3f6212; color: #fff; }
-    .badge-Town { background: #52525b; color: #fff; }
-    .popup-meta { font-size: 0.82rem; color: #c7b293; margin: 4px 0; }
-    .popup-desc { font-size: 0.9rem; line-height: 1.35; margin-top: 6px; }
-    .doc-link { display: inline-block; margin-top: 8px; color: #d4af37; font-size: 0.85rem; }
+    .conf-high { background: #166534; color: #dcfce7; }
+    .conf-med  { background: #92400e; color: #fef3c7; }
+    .conf-low  { background: #3f3f46; color: #e4e4e7; }
+    .report-meta {
+      font-size: 0.8rem;
+      color: #cbb99b;
+      line-height: 1.45;
+      margin: 6px 0;
+      border-top: 1px solid #3f3326;
+      border-bottom: 1px solid #3f3326;
+      padding: 6px 0;
+    }
+    .report-desc {
+      font-size: 0.86rem;
+      line-height: 1.4;
+      margin-top: 4px;
+    }
+    .report-links {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .report-links a {
+      color: #d4af37;
+      font-size: 0.82rem;
+      text-decoration: none;
+    }
+    .report-links a:hover {
+      text-decoration: underline;
+    }
   </style>
 </head>
 <body>
 
 <header>
-  <div>
-    <h1>Bohemia Bandit Intelligence Map</h1>
-    <span class="hint">Click anywhere on the map to log a robbery, raid, or POI</span>
+  <div class="title-block">
+    <h1>Bohemia Crime &amp; Bandit Intelligence Map</h1>
+    <span class="hint">Click map to log incident &bull; Double-click dot to open Sheet row</span>
   </div>
+
   <div class="controls">
-    <button id="btn-Trosky" class="active" onclick="switchRegion('Trosky')">Trosky Region</button>
-    <button id="btn-Kuttenberg" onclick="switchRegion('Kuttenberg')">Kuttenberg Region</button>
-    <select id="filter-type" onchange="renderMarkers()">
-      <option value="ALL">Show All Events</option>
-      <option value="Robbery">Robberies</option>
-      <option value="Raid">Raids</option>
-      <option value="POI">POIs / Hideouts</option>
-      <option value="Sighting">Sightings</option>
-      <option value="Town">Towns</option>
+    <button id="btn-Trosky" class="active" onclick="switchRegion('Trosky')">Trosky</button>
+    <button id="btn-Kuttenberg" onclick="switchRegion('Kuttenberg')">Kuttenberg</button>
+
+    <button id="btn-overlay" class="active" onclick="toggleOverlay()">Overlays: ON</button>
+
+    <select id="filter-timeframe" onchange="renderMarkers()" title="Filter by time period">
+      <option value="30D">Active (Last 30 Days)</option>
+      <option value="ALL">All Time</option>
     </select>
-    <button onclick="loadEvents()">Refresh Pins</button>
+
+    <select id="filter-type" onchange="renderMarkers()" title="Filter by crime type">
+      <option value="ALL">All Crime &amp; Intel Types</option>
+      <option value="Highway Robbery">Highway Robbery</option>
+      <option value="Armed Robbery / Mugging">Armed Robbery / Mugging</option>
+      <option value="Burglary / Break-In">Burglary / Break-In</option>
+      <option value="Livestock / Cargo Theft">Livestock / Cargo Theft</option>
+      <option value="Village / Camp Raid">Village / Camp Raid</option>
+      <option value="Road Ambush">Road Ambush</option>
+      <option value="Assault / Battery">Assault / Battery</option>
+      <option value="Homicide / Murder">Homicide / Murder</option>
+      <option value="Kidnapping / Ransom">Kidnapping / Ransom</option>
+      <option value="Extortion / Protection">Extortion / Protection</option>
+      <option value="Arson / Sabotage">Arson / Sabotage</option>
+      <option value="Smuggling / Contraband">Smuggling / Contraband</option>
+      <option value="Bandit Hideout / Camp">Bandit Hideout / Camp</option>
+      <option value="Stash / Cache / POI">Stash / Cache / POI</option>
+      <option value="Patrol / Movement Sighting">Patrol / Movement Sighting</option>
+      <option value="Other Incident">Other Incident</option>
+    </select>
+
+    <input id="search-box" type="text" placeholder="Search suspects, victims, notes..." oninput="renderMarkers()" style="width: 175px;" />
+
+    <button onclick="loadEvents()">Refresh</button>
+    <button id="btn-snapshot" onclick="takeSnapshot()">Snapshot</button>
   </div>
 </header>
 
-<div id="map"></div>
+<div id="map-container">
+  <div id="map"></div>
+  <div class="bottom-bar">
+    <div class="legend" id="legend-bar"></div>
+    <div id="status-count">Loading incidents...</div>
+  </div>
+</div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  // 1. PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW:
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzYzMk4jRKCyc__34b8bCIZa6nFCC_IjgyuUZ2ZkKhItnYV5VdoW5zZe4Cw1BUoAPdj/exec";
+  // 1. GOOGLE APPS SCRIPT WEB APP URL:
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzb_pAiXgOyLbepubCv9pSYRijZ7mV89AnVRcKOT7lan_uLgWhvIK8mGvGxeIwR_5Ak/exec";
 
-  // 2. SET YOUR IMAGE FILENAMES & PIXEL DIMENSIONS (Width x Height):
+  // 2. GOOGLE SHEET ID & EVENTS TAB GID (for direct row links):
+  const SHEET_ID = "1m5_-9iArdCEZac6B3t226R5Jql7VBULzSFAdrDquViw";
+  const SHEET_GID = "0";
+
+  // 3. BASE IMAGES & TRANSPARENT OVERLAYS (exact pixel dimensions):
   const MAPS = {
-    Trosky: { image: "trosky.jpg", width: 6144, height: 6144 },
-    Kuttenberg: { image: "kuttenberg.jpg", width: 12288, height: 10240 }
+    Trosky: {
+      image: "trosky.jpg",
+      overlay: "trosky_overlay.png",
+      width: 6144,
+      height: 6144
+    },
+    Kuttenberg: {
+      image: "kuttenberg.jpg",
+      overlay: "kuttenberg_overlay.png",
+      width: 12288,
+      height: 10240
+    }
+  };
+
+  // Standardized Crime & Intel Categories + Color Codes + SVG Symbols
+  const CRIME_TYPES = {
+    "Highway Robbery":           { color: "#d97706", group: "Robbery / Theft",    symbol: "pouch" },
+    "Armed Robbery / Mugging":   { color: "#ea580c", group: "Robbery / Theft",    symbol: "pouch" },
+    "Burglary / Break-In":       { color: "#ca8a04", group: "Robbery / Theft",    symbol: "key" },
+    "Livestock / Cargo Theft":   { color: "#b45309", group: "Robbery / Theft",    symbol: "cart" },
+    "Village / Camp Raid":       { color: "#dc2626", group: "Violence / Raid",    symbol: "flame" },
+    "Road Ambush":               { color: "#e11d48", group: "Violence / Raid",    symbol: "swords" },
+    "Assault / Battery":         { color: "#f97316", group: "Violence / Raid",    symbol: "fist" },
+    "Homicide / Murder":         { color: "#991b1b", group: "Violence / Raid",    symbol: "skull" },
+    "Kidnapping / Ransom":       { color: "#be123c", group: "Violence / Raid",    symbol: "shackle" },
+    "Extortion / Protection":    { color: "#a21caf", group: "Coercion / Illicit", symbol: "coin" },
+    "Arson / Sabotage":          { color: "#ef4444", group: "Coercion / Illicit", symbol: "flame" },
+    "Smuggling / Contraband":    { color: "#0d9488", group: "Coercion / Illicit", symbol: "crate" },
+    "Bandit Hideout / Camp":     { color: "#2563eb", group: "Intel / POI",        symbol: "camp" },
+    "Stash / Cache / POI":       { color: "#3b82f6", group: "Intel / POI",        symbol: "pin" },
+    "Patrol / Movement Sighting":{ color: "#65a30d", group: "Intel / POI",        symbol: "eye" },
+    "Other Incident":            { color: "#71717a", group: "Intel / POI",        symbol: "pin" }
   };
 
   let currentRegion = "Trosky";
+  let overlayVisible = true;
   let allEvents = [];
-  let imageOverlay = null;
+  let baseLayer = null;
+  let overlayLayer = null;
   const markersLayer = L.layerGroup();
 
-  // Initialize non-Earth simple coordinate map
   const map = L.map("map", {
     crs: L.CRS.Simple,
     minZoom: -3,
     maxZoom: 2,
-    zoomSnap: 0.25
+    zoomSnap: 0.25,
+    doubleClickZoom: false
   });
   markersLayer.addTo(map);
 
-  // Custom icons (teardrop pins for events, settlement house icon for towns)
-  function getPinIcon(type) {
-    if (type === "Town") {
-      return L.divIcon({
-        className: "custom-pin",
-        html: `<svg width="30" height="30" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
-                 <rect x="2" y="2" width="24" height="24" rx="5" fill="#52525b" stroke="#1a1714" stroke-width="2"/>
-                 <polygon points="14,6 6,13 9,13 9,21 19,21 19,13 22,13" fill="#f0e6d2" stroke="#1a1714" stroke-width="1.2" stroke-linejoin="round"/>
-                 <rect x="12.5" y="15.5" width="3" height="5.5" fill="#52525b"/>
-               </svg>`,
-        iconSize: [30, 30],
-        iconAnchor: [15, 15],
-        popupAnchor: [0, -15]
-      });
-    }
+  function getTypeMeta(type) {
+    return CRIME_TYPES[type] || { color: "#9333ea", group: "Intel / POI", symbol: "pin" };
+  }
 
-    const colors = {
-      Robbery: "#d97706",
-      Raid: "#dc2626",
-      POI: "#2563eb",
-      Sighting: "#65a30d"
+  // Symbol SVG inside popup reports
+  function getSymbolSvg(symbolName) {
+    const icons = {
+      pouch:   `<path d="M9 6h6l2 4v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9l2-4zm1-3h4v2h-4V3z" fill="#fff"/>`,
+      key:     `<circle cx="9" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><path d="M13 12h8m-4 0v3m3-3v3" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`,
+      cart:    `<rect x="5" y="9" width="14" height="7" rx="1" fill="#fff"/><circle cx="8" cy="19" r="2" fill="#fff"/><circle cx="16" cy="19" r="2" fill="#fff"/>`,
+      flame:   `<path d="M12 3c2.5 3.5 5 5.5 5 9.5a5 5 0 0 1-10 0c0-2.5 1.2-4.5 2.5-6-.2 2 .8 3.2 2 3.2-.5-2.5.5-5 3-6.7z" fill="#fff"/>`,
+      swords:  `<path d="M5 5l14 14M19 5L5 19" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`,
+      fist:    `<rect x="7" y="7" width="10" height="11" rx="3" fill="#fff"/><path d="M8 18v2h8v-2" stroke="#fff" stroke-width="2"/>`,
+      skull:   `<circle cx="12" cy="10" r="6" fill="#fff"/><rect x="9" y="15" width="6" height="5" fill="#fff"/><circle cx="10" cy="10" r="1.5" fill="#171411"/><circle cx="14" cy="10" r="1.5" fill="#171411"/>`,
+      shackle: `<circle cx="9" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="15" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/>`,
+      coin:    `<circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 8v8M10 10h4" stroke="#fff" stroke-width="1.8"/>`,
+      crate:   `<rect x="5" y="6" width="14" height="12" fill="none" stroke="#fff" stroke-width="2"/><path d="M5 12h14M12 6v12" stroke="#fff" stroke-width="1.5"/>`,
+      camp:    `<polygon points="12,5 4,19 20,19" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 13v6" stroke="#fff" stroke-width="2"/>`,
+      eye:     `<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="#fff"/>`,
+      pin:     `<circle cx="12" cy="12" r="5" fill="#fff"/>`
     };
-    const color = colors[type] || "#9333ea";
+    const body = icons[symbolName] || icons.pin;
+    return `<svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+  }
+
+  // Color-coded circular dot marker for real-life crime map look
+  function getCrimeDotIcon(type) {
+    const meta = getTypeMeta(type);
     return L.divIcon({
-      className: "custom-pin",
-      html: `<svg width="26" height="36" viewBox="0 0 24 34" xmlns="http://www.w3.org/2000/svg">
-               <path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 22 12 22s12-13 12-22c0-6.6-5.4-12-12-12z" fill="${color}" stroke="#1a1714" stroke-width="2"/>
-               <circle cx="12" cy="12" r="4.5" fill="#f0e6d2"/>
-             </svg>`,
-      iconSize: [26, 36],
-      iconAnchor: [13, 36],
-      popupAnchor: [0, -32]
+      className: "crime-dot-icon",
+      html: `<div style="
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: ${meta.color};
+        border: 2px solid #f5efe2;
+        box-shadow: 0 0 0 2px #14110e, 0 2px 5px rgba(0,0,0,0.75);
+      "></div>`,
+      iconSize: [16, 16],
+      iconAnchor: [8, 8],
+      popupAnchor: [0, -10]
     });
+  }
+
+  function renderLegend() {
+    const legendEl = document.getElementById("legend-bar");
+    const groups = [
+      { label: "Robbery / Theft", color: "#d97706" },
+      { label: "Raid / Violence", color: "#dc2626" },
+      { label: "Coercion / Illicit", color: "#a21caf" },
+      { label: "Hideout / POI", color: "#2563eb" },
+      { label: "Sighting / Intel", color: "#65a30d" }
+    ];
+    legendEl.innerHTML = groups
+      .map(g => `<span class="legend-item"><span class="legend-dot" style="background:${g.color}"></span>${g.label}</span>`)
+      .join("");
   }
 
   function switchRegion(region) {
@@ -138,10 +382,115 @@
     const cfg = MAPS[region];
     const bounds = [[0, 0], [cfg.height, cfg.width]];
 
-    if (imageOverlay) map.removeLayer(imageOverlay);
-    imageOverlay = L.imageOverlay(cfg.image, bounds).addTo(map);
+    if (baseLayer) map.removeLayer(baseLayer);
+    if (overlayLayer) map.removeLayer(overlayLayer);
+
+    baseLayer = L.imageOverlay(cfg.image, bounds).addTo(map);
+    if (overlayVisible && cfg.overlay) {
+      overlayLayer = L.imageOverlay(cfg.overlay, bounds).addTo(map);
+    }
+
     map.fitBounds(bounds);
     renderMarkers();
+  }
+
+  function toggleOverlay() {
+    overlayVisible = !overlayVisible;
+    const btn = document.getElementById("btn-overlay");
+    btn.textContent = overlayVisible ? "Overlays: ON" : "Overlays: OFF";
+    btn.classList.toggle("active", overlayVisible);
+
+    const cfg = MAPS[currentRegion];
+    const bounds = [[0, 0], [cfg.height, cfg.width]];
+
+    if (overlayLayer) {
+      map.removeLayer(overlayLayer);
+      overlayLayer = null;
+    }
+    if (overlayVisible && cfg.overlay) {
+      overlayLayer = L.imageOverlay(cfg.overlay, bounds).addTo(map);
+    }
+  }
+
+  function populateMonthOptions() {
+    const select = document.getElementById("filter-timeframe");
+    const previousValue = select.value;
+
+    const monthsSet = new Set();
+    allEvents.forEach(ev => {
+      if (!ev.datetime) return;
+      const d = new Date(ev.datetime);
+      if (!isNaN(d.getTime())) {
+        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        monthsSet.add(ym);
+      }
+    });
+
+    const sortedMonths = Array.from(monthsSet).sort().reverse();
+
+    select.innerHTML = `
+      <option value="30D">Active (Last 30 Days)</option>
+      <option value="ALL">All Time</option>
+    ` + sortedMonths.map(ym => {
+      const [year, month] = ym.split("-");
+      const label = new Date(Number(year), Number(month) - 1, 1)
+        .toLocaleString("en-US", { month: "long", year: "numeric" });
+      return `<option value="MONTH:${ym}">Archive: ${label}</option>`;
+    }).join("");
+
+    if (Array.from(select.options).some(opt => opt.value === previousValue)) {
+      select.value = previousValue;
+    }
+  }
+
+  function matchesTimeframe(ev, mode) {
+    if (mode === "ALL") return true;
+    if (!ev.datetime) return mode === "30D";
+
+    const evDate = new Date(ev.datetime);
+    if (isNaN(evDate.getTime())) return mode === "30D";
+
+    if (mode === "30D") {
+      const thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
+      return evDate.getTime() >= thirtyDaysAgo;
+    }
+
+    if (mode.startsWith("MONTH:")) {
+      const targetYm = mode.replace("MONTH:", "");
+      const evYm = `${evDate.getFullYear()}-${String(evDate.getMonth() + 1).padStart(2, "0")}`;
+      return evYm === targetYm;
+    }
+
+    return true;
+  }
+
+  function getSheetRowUrl(rowNum) {
+    if (!rowNum || SHEET_ID.includes("PASTE_YOUR_GOOGLE_SHEET_ID")) return "";
+    return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${SHEET_GID}&range=A${rowNum}:N${rowNum}`;
+  }
+
+  function getConfidenceBadge(conf) {
+    const val = (conf || "").toLowerCase();
+    if (val.includes("high") || val.includes("confirmed")) {
+      return `<span class="badge conf-high">${conf}</span>`;
+    }
+    if (val.includes("low") || val.includes("unverified")) {
+      return `<span class="badge conf-low">${conf}</span>`;
+    }
+    return `<span class="badge conf-med">${conf || "Credible / Medium"}</span>`;
+  }
+
+  function formatDisplayDate(dtStr) {
+    if (!dtStr) return "Unspecified";
+    const d = new Date(dtStr);
+    if (isNaN(d.getTime())) return dtStr;
+    return d.toLocaleString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
   }
 
   async function loadEvents() {
@@ -149,73 +498,166 @@
     try {
       const res = await fetch(SCRIPT_URL);
       allEvents = await res.json();
+      populateMonthOptions();
       renderMarkers();
     } catch (err) {
       console.error("Error loading events:", err);
+      document.getElementById("status-count").textContent = "Error loading events from Sheet.";
     }
   }
 
   function renderMarkers() {
     markersLayer.clearLayers();
-    const filter = document.getElementById("filter-type").value;
+    const typeFilter = document.getElementById("filter-type").value;
+    const tfFilter = document.getElementById("filter-timeframe").value;
+    const query = document.getElementById("search-box").value.trim().toLowerCase();
 
-    allEvents
+    const filtered = allEvents
       .filter(ev => ev.region === currentRegion)
-      .filter(ev => filter === "ALL" || ev.type === filter)
-      .forEach(ev => {
-        const docHtml = ev.doc_link
-          ? `<a class="doc-link" href="${ev.doc_link}" target="_blank">Open Full Report in Google Doc &rarr;</a>`
-          : "";
-
-        const popupHtml = `
-          <div>
-            <span class="badge badge-${ev.type}">${ev.type}</span>
-            <h3>${ev.title}</h3>
-            <div class="popup-meta">
-              <strong>When:</strong> ${ev.when || "Unknown"}<br/>
-              <strong>To Whom:</strong> ${ev.whom || "Unknown"}
-            </div>
-            <div class="popup-desc">${ev.description || ""}</div>
-            ${docHtml}
-          </div>
-        `;
-        L.marker([Number(ev.y), Number(ev.x)], { icon: getPinIcon(ev.type) })
-          .bindPopup(popupHtml)
-          .addTo(markersLayer);
+      .filter(ev => matchesTimeframe(ev, tfFilter))
+      .filter(ev => typeFilter === "ALL" || ev.type === typeFilter)
+      .filter(ev => {
+        if (!query) return true;
+        const haystack = [
+          ev.title,
+          ev.type,
+          ev.suspects,
+          ev.involved,
+          ev.description,
+          ev.status,
+          ev.confidence
+        ].join(" ").toLowerCase();
+        return haystack.includes(query);
       });
+
+    filtered.forEach(ev => {
+      const meta = getTypeMeta(ev.type);
+      const sheetUrl = getSheetRowUrl(ev._row);
+
+      const docLinkHtml = ev.doc_link
+        ? `<a href="${ev.doc_link}" target="_blank" rel="noopener">Open Written Report (Google Doc) &rarr;</a>`
+        : "";
+
+      const sheetLinkHtml = sheetUrl
+        ? `<a href="${sheetUrl}" target="_blank" rel="noopener">Open Row ${ev._row} in Google Sheet &rarr;</a>`
+        : "";
+
+      const popupHtml = `
+        <div class="report-card">
+          <div class="report-header">
+            <div class="symbol-box" style="background:${meta.color}">
+              ${getSymbolSvg(meta.symbol)}
+            </div>
+            <div>
+              <div style="font-size:0.74rem; color:#d4af37; font-weight:bold; text-transform:uppercase;">${ev.type}</div>
+              <h3 style="font-size:0.98rem;">${ev.title || "Untitled Incident"}</h3>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:4px;">
+            ${getConfidenceBadge(ev.confidence)}
+            <span class="badge" style="background:#332b23; border:1px solid #6e583f;">${ev.status || "Open"}</span>
+          </div>
+
+          <div class="report-meta">
+            <strong>Date / Time:</strong> ${formatDisplayDate(ev.datetime)} (${ev.time_of_day || "N/A"})<br/>
+            <strong>Suspected Individuals:</strong> ${ev.suspects || "Unknown"}<br/>
+            <strong>Involved Persons:</strong> ${ev.involved || "Unknown"}
+          </div>
+
+          <div class="report-desc">${ev.description || ""}</div>
+
+          <div class="report-links">
+            ${docLinkHtml}
+            ${sheetLinkHtml}
+          </div>
+        </div>
+      `;
+
+      const marker = L.marker([Number(ev.y), Number(ev.x)], { icon: getCrimeDotIcon(ev.type) })
+        .bindPopup(popupHtml)
+        .addTo(markersLayer);
+
+      if (sheetUrl) {
+        marker.on("dblclick", function(e) {
+          L.DomEvent.stopPropagation(e);
+          window.open(sheetUrl, "_blank", "noopener");
+        });
+      }
+    });
+
+    document.getElementById("status-count").textContent =
+      `Showing ${filtered.length} incident(s) in ${currentRegion}`;
   }
 
-  // Click map to drop a new pin
+  // Click map to log a new crime/intel pin
   map.on("click", function(e) {
     const y = Math.round(e.latlng.lat);
     const x = Math.round(e.latlng.lng);
 
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    const defaultDt = now.toISOString().slice(0, 16);
+
+    const typeOptionsHtml = Object.keys(CRIME_TYPES)
+      .map(t => `<option value="${t}">${t}</option>`)
+      .join("");
+
     const formHtml = `
       <form class="popup-form" onsubmit="submitPin(event, ${y}, ${x})">
-        <strong>Log Event (${currentRegion})</strong>
-        <label>Event Type</label>
-        <select id="f-type">
-          <option value="Robbery">Robbery</option>
-          <option value="Raid">Raid</option>
-          <option value="POI">POI / Hideout</option>
-          <option value="Sighting">Sighting / Intel</option>
-          <option value="Town">Town / Settlement</option>
+        <strong style="color:#d4af37;">Log Crime / Intel (${currentRegion})</strong>
+
+        <label>Crime / Intel Type</label>
+        <select id="f-type" required>${typeOptionsHtml}</select>
+
+        <label>Incident Title</label>
+        <input id="f-title" placeholder="e.g., Millers Road Cart Robbery" required />
+
+        <label>Date &amp; Time (Real-Life Calendar)</label>
+        <input id="f-datetime" type="datetime-local" value="${defaultDt}" required />
+
+        <label>Lighting / Period of Day</label>
+        <select id="f-timeofday">
+          <option value="Dawn">Dawn</option>
+          <option value="Morning">Morning</option>
+          <option value="Afternoon">Afternoon</option>
+          <option value="Dusk / Evening">Dusk / Evening</option>
+          <option value="Night">Night</option>
+          <option value="Unspecified">Unspecified</option>
         </select>
-        <label>Short Title</label>
-        <input id="f-title" placeholder="e.g., Miller's Cart Ambush" required />
-        <label>When (In-Game Date / Time)</label>
-        <input id="f-when" placeholder="e.g., 12th of May, Dusk" required />
-        <label>To Whom (Victims / Faction)</label>
-        <input id="f-whom" placeholder="e.g., Rattay Merchant Guard" required />
-        <label>What Happened</label>
-        <textarea id="f-desc" placeholder="Details of the attack, loot taken, survivors..." required></textarea>
+
+        <label>Confidence Level</label>
+        <select id="f-confidence">
+          <option value="Confirmed / High">Confirmed / High</option>
+          <option value="Credible / Medium" selected>Credible / Medium</option>
+          <option value="Unverified / Low">Unverified / Low</option>
+        </select>
+
+        <label>Case Status</label>
+        <select id="f-status">
+          <option value="Open / Unresolved">Open / Unresolved</option>
+          <option value="Under Investigation">Under Investigation</option>
+          <option value="Resolved / Neutralized">Resolved / Neutralized</option>
+          <option value="Cold / Archived">Cold / Archived</option>
+        </select>
+
+        <label>Suspected Individuals</label>
+        <input id="f-suspects" placeholder="Names, aliases, armor/gear, gang tags" required />
+
+        <label>Involved Persons (Victims / Witnesses)</label>
+        <input id="f-involved" placeholder="Merchants, guards, villagers, witnesses" required />
+
+        <label>Summary of What Happened</label>
+        <textarea id="f-desc" placeholder="Key facts, stolen goods, route direction, clues..." required></textarea>
+
         <label>Google Doc Report Link (Optional)</label>
-        <input id="f-doc" placeholder="https://docs.google.com/..." />
-        <button type="submit" id="f-submit">Save Pin to Map</button>
+        <input id="f-doc" type="url" placeholder="https://docs.google.com/..." />
+
+        <button type="submit" id="f-submit">Save Incident Pin</button>
       </form>
     `;
 
-    L.popup().setLatLng(e.latlng).setContent(formHtml).openOn(map);
+    L.popup({ maxWidth: 310 }).setLatLng(e.latlng).setContent(formHtml).openOn(map);
   });
 
   async function submitPin(e, y, x) {
@@ -230,8 +672,12 @@
       x: x,
       type: document.getElementById("f-type").value,
       title: document.getElementById("f-title").value,
-      when: document.getElementById("f-when").value,
-      whom: document.getElementById("f-whom").value,
+      datetime: document.getElementById("f-datetime").value,
+      time_of_day: document.getElementById("f-timeofday").value,
+      confidence: document.getElementById("f-confidence").value,
+      status: document.getElementById("f-status").value,
+      suspects: document.getElementById("f-suspects").value,
+      involved: document.getElementById("f-involved").value,
       description: document.getElementById("f-desc").value,
       doc_link: document.getElementById("f-doc").value
     };
@@ -246,16 +692,42 @@
 
       map.closePopup();
       allEvents.push(payload);
+      populateMonthOptions();
       renderMarkers();
       setTimeout(loadEvents, 1500);
     } catch (err) {
-      alert("Failed to save pin. Check your Script URL.");
+      alert("Failed to save incident. Check your Script URL.");
       btn.disabled = false;
-      btn.textContent = "Save Pin to Map";
+      btn.textContent = "Save Incident Pin";
     }
   }
 
-  // Boot up on Trosky
+  async function takeSnapshot() {
+    const btn = document.getElementById("btn-snapshot");
+    const container = document.getElementById("map-container");
+    btn.disabled = true;
+    btn.textContent = "Capturing...";
+
+    try {
+      const canvas = await html2canvas(container, {
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: "#100e0c"
+      });
+      const link = document.createElement("a");
+      link.download = `kcd2-${currentRegion.toLowerCase()}-snapshot-${new Date().toISOString().slice(0, 10)}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    } catch (err) {
+      console.error("Snapshot error:", err);
+      alert("Snapshot capture was blocked by browser canvas security on external/large layers. Use your OS or browser screenshot tool for that view.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Snapshot";
+    }
+  }
+
+  renderLegend();
   switchRegion("Trosky");
   loadEvents();
 </script>
