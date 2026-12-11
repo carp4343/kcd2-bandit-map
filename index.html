@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bohemia Crime &amp; Bandit Intelligence Map</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -33,29 +35,32 @@
       letter-spacing: 0.4px;
     }
     .title-block .hint {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: #b5a68e;
     }
     .controls {
       display: flex;
-      gap: 6px;
+      gap: 5px;
       align-items: center;
       flex-wrap: wrap;
     }
-    button, select, input, textarea {
+    button, select, input, textarea, .btn-link {
       font-family: inherit;
       background: #312921;
       color: #f0e6d2;
       border: 1px solid #6e583f;
       padding: 5px 8px;
       border-radius: 4px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
+      text-decoration: none;
     }
-    button {
+    button, .btn-link {
       cursor: pointer;
       font-weight: bold;
+      display: inline-flex;
+      align-items: center;
     }
-    button:hover {
+    button:hover, .btn-link:hover {
       background: #463b2f;
     }
     button.active {
@@ -74,6 +79,81 @@
       flex: 1;
       background: #100e0c;
       cursor: crosshair;
+    }
+
+    /* Collapsible Analytics Drawer */
+    #analytics-panel {
+      display: none;
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 440px;
+      max-width: calc(100vw - 20px);
+      max-height: calc(100% - 54px);
+      overflow-y: auto;
+      background: rgba(29, 24, 19, 0.96);
+      border: 1px solid #8c6d46;
+      border-radius: 6px;
+      padding: 12px 14px;
+      z-index: 950;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
+    }
+    #analytics-panel.open {
+      display: block;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #4d3d2c;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+    .panel-header h2 {
+      font-size: 0.96rem;
+      color: #d4af37;
+    }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .kpi-card {
+      background: #28211a;
+      border: 1px solid #4d3d2c;
+      border-radius: 4px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+    .kpi-val {
+      font-size: 1.15rem;
+      font-weight: bold;
+      color: #f0e6d2;
+    }
+    .kpi-lbl {
+      font-size: 0.7rem;
+      color: #b5a68e;
+      text-transform: uppercase;
+    }
+    .chart-box {
+      background: #241e18;
+      border: 1px solid #3f3326;
+      border-radius: 4px;
+      padding: 8px;
+      margin-bottom: 10px;
+    }
+    .chart-box h3 {
+      font-size: 0.78rem;
+      color: #cbb99b;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .chart-wrap {
+      position: relative;
+      height: 155px;
+      width: 100%;
     }
 
     /* Legend & Status Bar */
@@ -137,6 +217,7 @@
       border-color: #d4af37;
       margin-top: 6px;
       padding: 7px;
+      justify-content: center;
     }
 
     .report-card {
@@ -213,42 +294,81 @@
     <button id="btn-Trosky" class="active" onclick="switchRegion('Trosky')">Trosky</button>
     <button id="btn-Kuttenberg" onclick="switchRegion('Kuttenberg')">Kuttenberg</button>
 
-    <button id="btn-overlay" class="active" onclick="toggleOverlay()">Overlays: ON</button>
+    <button id="btn-overlay" class="active" onclick="toggleOverlay()">Labels: ON</button>
+    <button id="btn-zones" onclick="toggleZones()">Zones: OFF</button>
+    <button id="btn-heatmap" onclick="toggleHeatmap()">Heatmap: OFF</button>
+    <button id="btn-analytics" onclick="toggleAnalytics()">Analytics</button>
 
     <select id="filter-timeframe" onchange="renderMarkers()" title="Filter by time period">
       <option value="30D">Active (Last 30 Days)</option>
       <option value="ALL">All Time</option>
     </select>
 
-    <select id="filter-type" onchange="renderMarkers()" title="Filter by crime type">
-      <option value="ALL">All Crime &amp; Intel Types</option>
-      <option value="Highway Robbery">Highway Robbery</option>
-      <option value="Armed Robbery / Mugging">Armed Robbery / Mugging</option>
-      <option value="Burglary / Break-In">Burglary / Break-In</option>
-      <option value="Livestock / Cargo Theft">Livestock / Cargo Theft</option>
-      <option value="Village / Camp Raid">Village / Camp Raid</option>
-      <option value="Road Ambush">Road Ambush</option>
-      <option value="Assault / Battery">Assault / Battery</option>
-      <option value="Homicide / Murder">Homicide / Murder</option>
-      <option value="Kidnapping / Ransom">Kidnapping / Ransom</option>
-      <option value="Extortion / Protection">Extortion / Protection</option>
-      <option value="Arson / Sabotage">Arson / Sabotage</option>
-      <option value="Smuggling / Contraband">Smuggling / Contraband</option>
-      <option value="Bandit Hideout / Camp">Bandit Hideout / Camp</option>
-      <option value="Stash / Cache / POI">Stash / Cache / POI</option>
-      <option value="Patrol / Movement Sighting">Patrol / Movement Sighting</option>
-      <option value="Other Incident">Other Incident</option>
+    <select id="filter-type" onchange="renderMarkers()" title="Filter by crime type"></select>
+
+    <select id="filter-confidence" onchange="renderMarkers()" title="Filter by confidence level">
+      <option value="ALL">All Confidence</option>
+      <option value="Confirmed / High">Confirmed / High</option>
+      <option value="Credible / Medium">Credible / Medium</option>
+      <option value="Unverified / Low">Unverified / Low</option>
     </select>
 
-    <input id="search-box" type="text" placeholder="Search suspects, victims, notes..." oninput="renderMarkers()" style="width: 175px;" />
+    <select id="filter-status" onchange="renderMarkers()" title="Filter by case status">
+      <option value="ALL">All Statuses</option>
+      <option value="Open / Unresolved">Open / Unresolved</option>
+      <option value="Under Investigation">Under Investigation</option>
+      <option value="Resolved / Neutralized">Resolved / Neutralized</option>
+      <option value="Cold / Archived">Cold / Archived</option>
+    </select>
 
+    <input id="search-box" type="text" placeholder="Search suspects, victims..." oninput="renderMarkers()" style="width: 155px;" />
+
+    <button onclick="resetFilters()" title="Reset all filters">Reset</button>
     <button onclick="loadEvents()">Refresh</button>
     <button id="btn-snapshot" onclick="takeSnapshot()">Snapshot</button>
+    <a id="sheet-master-link" class="btn-link" href="#" target="_blank" rel="noopener" title="Open full Google Sheet">Sheet &rarr;</a>
   </div>
 </header>
 
 <div id="map-container">
   <div id="map"></div>
+
+  <div id="analytics-panel">
+    <div class="panel-header">
+      <h2 id="analytics-title">Intelligence Trends (Trosky)</h2>
+      <button onclick="toggleAnalytics()" style="padding:2px 7px;">Close</button>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-val" id="kpi-total">0</div>
+        <div class="kpi-lbl">Filtered Pins</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val" id="kpi-open">0</div>
+        <div class="kpi-lbl">Open Cases</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val" id="kpi-high">0</div>
+        <div class="kpi-lbl">High Conf.</div>
+      </div>
+    </div>
+
+    <div class="chart-box">
+      <h3>Incidents Over Time (Daily Trend)</h3>
+      <div class="chart-wrap">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-box" style="margin-bottom:0;">
+      <h3>Breakdown by Crime &amp; Intel Type (Click bar to filter)</h3>
+      <div class="chart-wrap" style="height:190px;">
+        <canvas id="categoryChart"></canvas>
+      </div>
+    </div>
+  </div>
+
   <div class="bottom-bar">
     <div class="legend" id="legend-bar"></div>
     <div id="status-count">Loading incidents...</div>
@@ -269,42 +389,97 @@
     Trosky: {
       image: "trosky.jpg",
       overlay: "trosky_overlay.png",
+      zones: "trosky_zones.png",
       width: 6144,
       height: 6144
     },
     Kuttenberg: {
       image: "kuttenberg.jpg",
       overlay: "kuttenberg_overlay.png",
+      zones: "kuttenberg_zones.png",
       width: 12288,
       height: 10240
     }
   };
 
-  // Standardized Crime & Intel Categories + Color Codes + SVG Symbols
-  const CRIME_TYPES = {
-    "Highway Robbery":           { color: "#d97706", group: "Robbery / Theft",    symbol: "pouch" },
-    "Armed Robbery / Mugging":   { color: "#ea580c", group: "Robbery / Theft",    symbol: "pouch" },
-    "Burglary / Break-In":       { color: "#ca8a04", group: "Robbery / Theft",    symbol: "key" },
-    "Livestock / Cargo Theft":   { color: "#b45309", group: "Robbery / Theft",    symbol: "cart" },
-    "Village / Camp Raid":       { color: "#dc2626", group: "Violence / Raid",    symbol: "flame" },
-    "Road Ambush":               { color: "#e11d48", group: "Violence / Raid",    symbol: "swords" },
-    "Assault / Battery":         { color: "#f97316", group: "Violence / Raid",    symbol: "fist" },
-    "Homicide / Murder":         { color: "#991b1b", group: "Violence / Raid",    symbol: "skull" },
-    "Kidnapping / Ransom":       { color: "#be123c", group: "Violence / Raid",    symbol: "shackle" },
-    "Extortion / Protection":    { color: "#a21caf", group: "Coercion / Illicit", symbol: "coin" },
-    "Arson / Sabotage":          { color: "#ef4444", group: "Coercion / Illicit", symbol: "flame" },
-    "Smuggling / Contraband":    { color: "#0d9488", group: "Coercion / Illicit", symbol: "crate" },
-    "Bandit Hideout / Camp":     { color: "#2563eb", group: "Intel / POI",        symbol: "camp" },
-    "Stash / Cache / POI":       { color: "#3b82f6", group: "Intel / POI",        symbol: "pin" },
-    "Patrol / Movement Sighting":{ color: "#65a30d", group: "Intel / POI",        symbol: "eye" },
-    "Other Incident":            { color: "#71717a", group: "Intel / POI",        symbol: "pin" }
+  // Grouped & Cleaned Crime/Intel Taxonomy
+  const CRIME_GROUPS = [
+    {
+      label: "Violent & Tactical Attacks",
+      color: "#dc2626",
+      items: [
+        { name: "Ambush",           color: "#e11d48", symbol: "swords" },
+        { name: "Raid",             color: "#dc2626", symbol: "flame" },
+        { name: "Assault / Murder", color: "#991b1b", symbol: "skull" },
+        { name: "Kidnapping",       color: "#be123c", symbol: "shackle" }
+      ]
+    },
+    {
+      label: "Theft & Property",
+      color: "#d97706",
+      items: [
+        { name: "Robbery",          color: "#d97706", symbol: "pouch" },
+        { name: "Theft / Burglary", color: "#ca8a04", symbol: "key" }
+      ]
+    },
+    {
+      label: "Coercion & Illicit",
+      color: "#a21caf",
+      items: [
+        { name: "Extortion / Threats", color: "#a21caf", symbol: "coin" },
+        { name: "Arson / Sabotage",    color: "#ef4444", symbol: "flame" },
+        { name: "Smuggling",           color: "#0d9488", symbol: "crate" }
+      ]
+    },
+    {
+      label: "Intelligence & POIs",
+      color: "#2563eb",
+      items: [
+        { name: "Hideout / Stash",   color: "#2563eb", symbol: "camp" },
+        { name: "Sighting / Patrol", color: "#65a30d", symbol: "eye" },
+        { name: "Other",             color: "#71717a", symbol: "pin" }
+      ]
+    }
+  ];
+
+  // Backward-compatible lookup so legacy labels in existing rows still render with matching colors/symbols
+  const LEGACY_TYPE_ALIASES = {
+    "Road Ambush":                { color: "#e11d48", symbol: "swords" },
+    "Village / Camp Raid":        { color: "#dc2626", symbol: "flame" },
+    "Assault / Battery":          { color: "#991b1b", symbol: "fist" },
+    "Homicide / Murder":          { color: "#991b1b", symbol: "skull" },
+    "Kidnapping / Ransom":        { color: "#be123c", symbol: "shackle" },
+    "Highway Robbery":            { color: "#d97706", symbol: "pouch" },
+    "Armed Robbery / Mugging":    { color: "#d97706", symbol: "pouch" },
+    "Burglary / Break-In":        { color: "#ca8a04", symbol: "key" },
+    "Livestock / Cargo Theft":    { color: "#ca8a04", symbol: "cart" },
+    "Extortion / Protection":     { color: "#a21caf", symbol: "coin" },
+    "Smuggling / Contraband":     { color: "#0d9488", symbol: "crate" },
+    "Bandit Hideout / Camp":      { color: "#2563eb", symbol: "camp" },
+    "Stash / Cache / POI":        { color: "#2563eb", symbol: "pin" },
+    "Patrol / Movement Sighting": { color: "#65a30d", symbol: "eye" },
+    "Other Incident":             { color: "#71717a", symbol: "pin" }
   };
+
+  const TYPE_LOOKUP = {};
+  CRIME_GROUPS.forEach(group => {
+    group.items.forEach(item => {
+      TYPE_LOOKUP[item.name] = { color: item.color, symbol: item.symbol, group: group.label };
+    });
+  });
 
   let currentRegion = "Trosky";
   let overlayVisible = true;
+  let zonesVisible = false;
+  let heatmapVisible = false;
   let allEvents = [];
+  let lastFilteredEvents = [];
   let baseLayer = null;
   let overlayLayer = null;
+  let zonesLayer = null;
+  let heatLayer = null;
+  let trendChartInstance = null;
+  let categoryChartInstance = null;
   const markersLayer = L.layerGroup();
 
   const map = L.map("map", {
@@ -316,11 +491,22 @@
   });
   markersLayer.addTo(map);
 
-  function getTypeMeta(type) {
-    return CRIME_TYPES[type] || { color: "#9333ea", group: "Intel / POI", symbol: "pin" };
+  document.getElementById("sheet-master-link").href =
+    `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${SHEET_GID}`;
+
+  function buildGroupedOptionsHtml(includeAllOption) {
+    let html = includeAllOption ? `<option value="ALL">All Crime &amp; Intel Types</option>` : "";
+    html += CRIME_GROUPS.map(g => {
+      const opts = g.items.map(it => `<option value="${it.name}">${it.name}</option>`).join("");
+      return `<optgroup label="${g.label}">${opts}</optgroup>`;
+    }).join("");
+    return html;
   }
 
-  // Symbol SVG inside popup reports
+  function getTypeMeta(type) {
+    return TYPE_LOOKUP[type] || LEGACY_TYPE_ALIASES[type] || { color: "#9333ea", symbol: "pin" };
+  }
+
   function getSymbolSvg(symbolName) {
     const icons = {
       pouch:   `<path d="M9 6h6l2 4v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9l2-4zm1-3h4v2h-4V3z" fill="#fff"/>`,
@@ -341,7 +527,6 @@
     return `<svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
   }
 
-  // Color-coded circular dot marker for real-life crime map look
   function getCrimeDotIcon(type) {
     const meta = getTypeMeta(type);
     return L.divIcon({
@@ -363,15 +548,37 @@
   function renderLegend() {
     const legendEl = document.getElementById("legend-bar");
     const groups = [
-      { label: "Robbery / Theft", color: "#d97706" },
-      { label: "Raid / Violence", color: "#dc2626" },
+      { label: "Violent / Tactical", color: "#dc2626" },
+      { label: "Theft / Property", color: "#d97706" },
       { label: "Coercion / Illicit", color: "#a21caf" },
-      { label: "Hideout / POI", color: "#2563eb" },
-      { label: "Sighting / Intel", color: "#65a30d" }
+      { label: "Hideout / Stash", color: "#2563eb" },
+      { label: "Sighting / Patrol", color: "#65a30d" }
     ];
     legendEl.innerHTML = groups
       .map(g => `<span class="legend-item"><span class="legend-dot" style="background:${g.color}"></span>${g.label}</span>`)
       .join("");
+  }
+
+  function syncRasterLayers() {
+    const cfg = MAPS[currentRegion];
+    const bounds = [[0, 0], [cfg.height, cfg.width]];
+
+    if (zonesLayer) {
+      map.removeLayer(zonesLayer);
+      zonesLayer = null;
+    }
+    if (overlayLayer) {
+      map.removeLayer(overlayLayer);
+      overlayLayer = null;
+    }
+
+    // Stack order: Base Map -> Zones of Control -> Labels & Caravans -> Pins/Heatmap
+    if (zonesVisible && cfg.zones) {
+      zonesLayer = L.imageOverlay(cfg.zones, bounds, { opacity: 0.72 }).addTo(map);
+    }
+    if (overlayVisible && cfg.overlay) {
+      overlayLayer = L.imageOverlay(cfg.overlay, bounds).addTo(map);
+    }
   }
 
   function switchRegion(region) {
@@ -383,13 +590,9 @@
     const bounds = [[0, 0], [cfg.height, cfg.width]];
 
     if (baseLayer) map.removeLayer(baseLayer);
-    if (overlayLayer) map.removeLayer(overlayLayer);
-
     baseLayer = L.imageOverlay(cfg.image, bounds).addTo(map);
-    if (overlayVisible && cfg.overlay) {
-      overlayLayer = L.imageOverlay(cfg.overlay, bounds).addTo(map);
-    }
 
+    syncRasterLayers();
     map.fitBounds(bounds);
     renderMarkers();
   }
@@ -397,19 +600,44 @@
   function toggleOverlay() {
     overlayVisible = !overlayVisible;
     const btn = document.getElementById("btn-overlay");
-    btn.textContent = overlayVisible ? "Overlays: ON" : "Overlays: OFF";
+    btn.textContent = overlayVisible ? "Labels: ON" : "Labels: OFF";
     btn.classList.toggle("active", overlayVisible);
+    syncRasterLayers();
+  }
 
-    const cfg = MAPS[currentRegion];
-    const bounds = [[0, 0], [cfg.height, cfg.width]];
+  function toggleZones() {
+    zonesVisible = !zonesVisible;
+    const btn = document.getElementById("btn-zones");
+    btn.textContent = zonesVisible ? "Zones: ON" : "Zones: OFF";
+    btn.classList.toggle("active", zonesVisible);
+    syncRasterLayers();
+  }
 
-    if (overlayLayer) {
-      map.removeLayer(overlayLayer);
-      overlayLayer = null;
+  function toggleHeatmap() {
+    heatmapVisible = !heatmapVisible;
+    const btn = document.getElementById("btn-heatmap");
+    btn.textContent = heatmapVisible ? "Heatmap: ON" : "Heatmap: OFF";
+    btn.classList.toggle("active", heatmapVisible);
+    updateHeatmapLayer(lastFilteredEvents);
+  }
+
+  function toggleAnalytics() {
+    const panel = document.getElementById("analytics-panel");
+    const btn = document.getElementById("btn-analytics");
+    const isOpen = panel.classList.toggle("open");
+    btn.classList.toggle("active", isOpen);
+    if (isOpen) {
+      updateAnalyticsPanel(lastFilteredEvents);
     }
-    if (overlayVisible && cfg.overlay) {
-      overlayLayer = L.imageOverlay(cfg.overlay, bounds).addTo(map);
-    }
+  }
+
+  function resetFilters() {
+    document.getElementById("filter-timeframe").value = "30D";
+    document.getElementById("filter-type").value = "ALL";
+    document.getElementById("filter-confidence").value = "ALL";
+    document.getElementById("filter-status").value = "ALL";
+    document.getElementById("search-box").value = "";
+    renderMarkers();
   }
 
   function populateMonthOptions() {
@@ -465,7 +693,7 @@
   }
 
   function getSheetRowUrl(rowNum) {
-    if (!rowNum || SHEET_ID.includes("PASTE_YOUR_GOOGLE_SHEET_ID")) return "";
+    if (!rowNum || !SHEET_ID) return "";
     return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${SHEET_GID}&range=A${rowNum}:N${rowNum}`;
   }
 
@@ -494,7 +722,7 @@
   }
 
   async function loadEvents() {
-    if (SCRIPT_URL.includes("PASTE_YOUR")) return;
+    if (!SCRIPT_URL || SCRIPT_URL.includes("PASTE_YOUR")) return;
     try {
       const res = await fetch(SCRIPT_URL);
       allEvents = await res.json();
@@ -506,16 +734,171 @@
     }
   }
 
+  function updateHeatmapLayer(events) {
+    if (heatLayer) {
+      map.removeLayer(heatLayer);
+      heatLayer = null;
+    }
+    if (!heatmapVisible || typeof L.heatLayer !== "function" || events.length === 0) return;
+
+    const heatPoints = events.map(ev => {
+      const conf = (ev.confidence || "").toLowerCase();
+      const weight = conf.includes("high") ? 1.0 : conf.includes("low") ? 0.45 : 0.75;
+      return [Number(ev.y), Number(ev.x), weight];
+    });
+
+    heatLayer = L.heatLayer(heatPoints, {
+      radius: 36,
+      blur: 24,
+      maxZoom: 1,
+      gradient: {
+        0.25: "#2563eb",
+        0.5:  "#eab308",
+        0.75: "#ea580c",
+        1.0:  "#dc2626"
+      }
+    }).addTo(map);
+  }
+
+  function updateAnalyticsPanel(events) {
+    document.getElementById("analytics-title").textContent = `Intelligence Trends (${currentRegion})`;
+    document.getElementById("kpi-total").textContent = events.length;
+
+    const openCount = events.filter(ev => (ev.status || "").toLowerCase().includes("open")).length;
+    const highCount = events.filter(ev => (ev.confidence || "").toLowerCase().includes("high")).length;
+    document.getElementById("kpi-open").textContent = openCount;
+    document.getElementById("kpi-high").textContent = highCount;
+
+    if (typeof Chart === "undefined") return;
+
+    // 1. Daily Time-Series Trend
+    const dateCounts = {};
+    events.forEach(ev => {
+      if (!ev.datetime) return;
+      const d = new Date(ev.datetime);
+      if (isNaN(d.getTime())) return;
+      const dayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      dateCounts[dayKey] = (dateCounts[dayKey] || 0) + 1;
+    });
+
+    const sortedDays = Object.keys(dateCounts).sort();
+    const trendLabels = sortedDays.map(k => {
+      const [y, m, day] = k.split("-");
+      return `${m}/${day}`;
+    });
+    const trendValues = sortedDays.map(k => dateCounts[k]);
+
+    const trendCtx = document.getElementById("trendChart").getContext("2d");
+    if (trendChartInstance) trendChartInstance.destroy();
+    trendChartInstance = new Chart(trendCtx, {
+      type: "line",
+      data: {
+        labels: trendLabels.length ? trendLabels : ["No Dated Pins"],
+        datasets: [{
+          label: "Incidents",
+          data: trendValues.length ? trendValues : [0],
+          borderColor: "#d4af37",
+          backgroundColor: "rgba(212, 175, 55, 0.18)",
+          borderWidth: 2,
+          pointBackgroundColor: "#dc2626",
+          pointRadius: 4,
+          tension: 0.25,
+          fill: true
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          x: {
+            ticks: { color: "#cbb99b", font: { size: 10 } },
+            grid: { color: "rgba(255,255,255,0.06)" }
+          },
+          y: {
+            beginAtZero: true,
+            ticks: { color: "#cbb99b", stepSize: 1, font: { size: 10 } },
+            grid: { color: "rgba(255,255,255,0.08)" }
+          }
+        }
+      }
+    });
+
+    // 2. Breakdown by Crime & Intel Category
+    const typeCounts = {};
+    events.forEach(ev => {
+      const t = ev.type || "Other";
+      typeCounts[t] = (typeCounts[t] || 0) + 1;
+    });
+
+    const sortedTypes = Object.entries(typeCounts).sort((a, b) => b[1] - a[1]);
+    const catLabels = sortedTypes.map(entry => entry[0]);
+    const catValues = sortedTypes.map(entry => entry[1]);
+    const catColors = catLabels.map(lbl => getTypeMeta(lbl).color);
+
+    const catCtx = document.getElementById("categoryChart").getContext("2d");
+    if (categoryChartInstance) categoryChartInstance.destroy();
+    categoryChartInstance = new Chart(catCtx, {
+      type: "bar",
+      data: {
+        labels: catLabels.length ? catLabels : ["None"],
+        datasets: [{
+          label: "Count",
+          data: catValues.length ? catValues : [0],
+          backgroundColor: catColors.length ? catColors : ["#5c4934"],
+          borderColor: "#f0e6d2",
+          borderWidth: 1
+        }]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        onClick: (_, elements) => {
+          if (!elements.length) return;
+          const clickedLabel = catLabels[elements[0].index];
+          const typeSelect = document.getElementById("filter-type");
+          if (Array.from(typeSelect.options).some(o => o.value === clickedLabel)) {
+            typeSelect.value = typeSelect.value === clickedLabel ? "ALL" : clickedLabel;
+            renderMarkers();
+          }
+        },
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          x: {
+            beginAtZero: true,
+            ticks: { color: "#cbb99b", stepSize: 1, font: { size: 10 } },
+            grid: { color: "rgba(255,255,255,0.08)" }
+          },
+          y: {
+            ticks: { color: "#e8dec8", font: { size: 10 } },
+            grid: { display: false }
+          }
+        }
+      }
+    });
+  }
+
   function renderMarkers() {
     markersLayer.clearLayers();
     const typeFilter = document.getElementById("filter-type").value;
     const tfFilter = document.getElementById("filter-timeframe").value;
+    const confFilter = document.getElementById("filter-confidence").value;
+    const statusFilter = document.getElementById("filter-status").value;
     const query = document.getElementById("search-box").value.trim().toLowerCase();
+
+    const regionTotal = allEvents.filter(ev => ev.region === currentRegion).length;
 
     const filtered = allEvents
       .filter(ev => ev.region === currentRegion)
       .filter(ev => matchesTimeframe(ev, tfFilter))
       .filter(ev => typeFilter === "ALL" || ev.type === typeFilter)
+      .filter(ev => confFilter === "ALL" || (ev.confidence || "Credible / Medium") === confFilter)
+      .filter(ev => statusFilter === "ALL" || (ev.status || "Open / Unresolved") === statusFilter)
       .filter(ev => {
         if (!query) return true;
         const haystack = [
@@ -529,6 +912,8 @@
         ].join(" ").toLowerCase();
         return haystack.includes(query);
       });
+
+    lastFilteredEvents = filtered;
 
     filtered.forEach(ev => {
       const meta = getTypeMeta(ev.type);
@@ -586,8 +971,13 @@
       }
     });
 
+    updateHeatmapLayer(filtered);
+    if (document.getElementById("analytics-panel").classList.contains("open")) {
+      updateAnalyticsPanel(filtered);
+    }
+
     document.getElementById("status-count").textContent =
-      `Showing ${filtered.length} incident(s) in ${currentRegion}`;
+      `Showing ${filtered.length} of ${regionTotal} incident(s) in ${currentRegion}`;
   }
 
   // Click map to log a new crime/intel pin
@@ -599,16 +989,12 @@
     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
     const defaultDt = now.toISOString().slice(0, 16);
 
-    const typeOptionsHtml = Object.keys(CRIME_TYPES)
-      .map(t => `<option value="${t}">${t}</option>`)
-      .join("");
-
     const formHtml = `
       <form class="popup-form" onsubmit="submitPin(event, ${y}, ${x})">
         <strong style="color:#d4af37;">Log Crime / Intel (${currentRegion})</strong>
 
         <label>Crime / Intel Type</label>
-        <select id="f-type" required>${typeOptionsHtml}</select>
+        <select id="f-type" required>${buildGroupedOptionsHtml(false)}</select>
 
         <label>Incident Title</label>
         <input id="f-title" placeholder="e.g., Millers Road Cart Robbery" required />
@@ -708,6 +1094,8 @@
     btn.disabled = true;
     btn.textContent = "Capturing...";
 
+    map.closePopup();
+
     try {
       const canvas = await html2canvas(container, {
         useCORS: true,
@@ -727,6 +1115,7 @@
     }
   }
 
+  document.getElementById("filter-type").innerHTML = buildGroupedOptionsHtml(true);
   renderLegend();
   switchRegion("Trosky");
   loadEvents();
