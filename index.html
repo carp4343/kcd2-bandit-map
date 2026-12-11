@@ -476,6 +476,7 @@
   let baseLayer = null;
   let overlayLayer = null;
   let zonesLayer = null;
+  let heatLayer = null;
   let trendChartInstance = null;
   let categoryChartInstance = null;
   const markersLayer = L.layerGroup();
@@ -732,8 +733,6 @@
     }
   }
 
-  let heatLayer = null;
-
   const CanvasHeatLayer = L.GridLayer.extend({
     setPoints: function (pts) {
       this._heatPoints = pts || [];
@@ -806,26 +805,6 @@
       heatLayer.addTo(map);
     }
     heatLayer.setPoints(heatPoints);
-  }
-    if (!heatmapVisible || typeof L.heatLayer !== "function" || events.length === 0) return;
-
-    const heatPoints = events.map(ev => {
-      const conf = (ev.confidence || "").toLowerCase();
-      const weight = conf.includes("high") ? 1.0 : conf.includes("low") ? 0.45 : 0.75;
-      return [Number(ev.y), Number(ev.x), weight];
-    });
-
-    heatLayer = L.heatLayer(heatPoints, {
-      radius: 36,
-      blur: 24,
-      maxZoom: 1,
-      gradient: {
-        0.25: "#2563eb",
-        0.5:  "#eab308",
-        0.75: "#ea580c",
-        1.0:  "#dc2626"
-      }
-    }).addTo(map);
   }
 
   function updateAnalyticsPanel(events) {
