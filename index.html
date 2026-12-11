@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bohemia Crime &amp; Bandit Intelligence Map</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
@@ -477,7 +476,6 @@
   let baseLayer = null;
   let overlayLayer = null;
   let zonesLayer = null;
-  let heatLayer = null;
   let trendChartInstance = null;
   let categoryChartInstance = null;
   const markersLayer = L.layerGroup();
@@ -734,11 +732,81 @@
     }
   }
 
-  function updateHeatmapLayer(events) {
-    if (heatLayer) {
-      map.removeLayer(heatLayer);
-      heatLayer = null;
+  let heatLayer = null;
+
+  const CanvasHeatLayer = L.GridLayer.extend({
+    setPoints: function (pts) {
+      this._heatPoints = pts || [];
+      this.redraw();
+    },
+    createTile: function (coords) {
+      const tile = document.createElement("canvas");
+      const size = this.getTileSize();
+      tile.width = size.x;
+      tile.height = size.y;
+      const ctx = tile.getContext("2d");
+
+      const pts = this._heatPoints || [];
+      if (!pts.length) return tile;
+
+      const tileOriginPx = coords.scaleBy(size);
+      const zoom = coords.z;
+      const radiusPx = Math.max(18, Math.min(70, 34 * Math.pow(1.25, zoom)));
+
+      pts.forEach(p => {
+        const latLng = L.latLng(p[0], p[1]);
+        const ptPx = map.project(latLng, zoom);
+        const localX = ptPx.x - tileOriginPx.x;
+        const localY = ptPx.y - tileOriginPx.y;
+
+        if (
+          localX + radiusPx < 0 ||
+          localX - radiusPx > size.x ||
+          localY + radiusPx < 0 ||
+          localY - radiusPx > size.y
+        ) {
+          return;
+        }
+
+        const weight = Math.max(0.25, Math.min(1, p[2] || 0.75));
+        const grad = ctx.createRadialGradient(localX, localY, 2, localX, localY, radiusPx);
+        grad.addColorStop(0.0, `rgba(220, 38, 38, ${0.55 * weight})`);
+        grad.addColorStop(0.45, `rgba(234, 88, 12, ${0.35 * weight})`);
+        grad.addColorStop(0.75, `rgba(234, 179, 8, ${0.18 * weight})`);
+        grad.addColorStop(1.0, "rgba(37, 99, 235, 0)");
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(localX, localY, radiusPx, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      return tile;
     }
+  });
+
+  function updateHeatmapLayer(events) {
+    if (!heatmapVisible || !events || events.length === 0) {
+      if (heatLayer) {
+        map.removeLayer(heatLayer);
+      }
+      return;
+    }
+
+    const heatPoints = events.map(ev => {
+      const conf = (ev.confidence || "").toLowerCase();
+      const weight = conf.includes("high") ? 1.0 : conf.includes("low") ? 0.45 : 0.75;
+      return [Number(ev.y), Number(ev.x), weight];
+    });
+
+    if (!heatLayer) {
+      heatLayer = new CanvasHeatLayer({ tileSize: 256, updateWhenIdle: false });
+    }
+    if (!map.hasLayer(heatLayer)) {
+      heatLayer.addTo(map);
+    }
+    heatLayer.setPoints(heatPoints);
+  }
     if (!heatmapVisible || typeof L.heatLayer !== "function" || events.length === 0) return;
 
     const heatPoints = events.map(ev => {
