@@ -295,7 +295,6 @@
 
     <button id="btn-overlay" class="active" onclick="toggleOverlay()">Labels: ON</button>
     <button id="btn-zones" onclick="toggleZones()">Zones: OFF</button>
-    <button id="btn-heatmap" onclick="toggleHeatmap()">Heatmap: OFF</button>
     <button id="btn-analytics" onclick="toggleAnalytics()">Analytics</button>
 
     <select id="filter-timeframe" onchange="renderMarkers()" title="Filter by time period">
@@ -441,25 +440,6 @@
     }
   ];
 
-  // Backward-compatible lookup so legacy labels in existing rows still render with matching colors/symbols
-  const LEGACY_TYPE_ALIASES = {
-    "Road Ambush":                { color: "#e11d48", symbol: "swords" },
-    "Village / Camp Raid":        { color: "#dc2626", symbol: "flame" },
-    "Assault / Battery":          { color: "#991b1b", symbol: "fist" },
-    "Homicide / Murder":          { color: "#991b1b", symbol: "skull" },
-    "Kidnapping / Ransom":        { color: "#be123c", symbol: "shackle" },
-    "Highway Robbery":            { color: "#d97706", symbol: "pouch" },
-    "Armed Robbery / Mugging":    { color: "#d97706", symbol: "pouch" },
-    "Burglary / Break-In":        { color: "#ca8a04", symbol: "key" },
-    "Livestock / Cargo Theft":    { color: "#ca8a04", symbol: "cart" },
-    "Extortion / Protection":     { color: "#a21caf", symbol: "coin" },
-    "Smuggling / Contraband":     { color: "#0d9488", symbol: "crate" },
-    "Bandit Hideout / Camp":      { color: "#2563eb", symbol: "camp" },
-    "Stash / Cache / POI":        { color: "#2563eb", symbol: "pin" },
-    "Patrol / Movement Sighting": { color: "#65a30d", symbol: "eye" },
-    "Other Incident":             { color: "#71717a", symbol: "pin" }
-  };
-
   const TYPE_LOOKUP = {};
   CRIME_GROUPS.forEach(group => {
     group.items.forEach(item => {
@@ -470,13 +450,11 @@
   let currentRegion = "Trosky";
   let overlayVisible = true;
   let zonesVisible = false;
-  let heatmapVisible = false;
   let allEvents = [];
   let lastFilteredEvents = [];
   let baseLayer = null;
   let overlayLayer = null;
   let zonesLayer = null;
-  let heatLayer = null;
   let trendChartInstance = null;
   let categoryChartInstance = null;
   const markersLayer = L.layerGroup();
@@ -503,17 +481,15 @@
   }
 
   function getTypeMeta(type) {
-    return TYPE_LOOKUP[type] || LEGACY_TYPE_ALIASES[type] || { color: "#9333ea", symbol: "pin" };
+    return TYPE_LOOKUP[type] || { color: "#71717a", symbol: "pin" };
   }
 
   function getSymbolSvg(symbolName) {
     const icons = {
       pouch:   `<path d="M9 6h6l2 4v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9l2-4zm1-3h4v2h-4V3z" fill="#fff"/>`,
       key:     `<circle cx="9" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><path d="M13 12h8m-4 0v3m3-3v3" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`,
-      cart:    `<rect x="5" y="9" width="14" height="7" rx="1" fill="#fff"/><circle cx="8" cy="19" r="2" fill="#fff"/><circle cx="16" cy="19" r="2" fill="#fff"/>`,
       flame:   `<path d="M12 3c2.5 3.5 5 5.5 5 9.5a5 5 0 0 1-10 0c0-2.5 1.2-4.5 2.5-6-.2 2 .8 3.2 2 3.2-.5-2.5.5-5 3-6.7z" fill="#fff"/>`,
       swords:  `<path d="M5 5l14 14M19 5L5 19" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`,
-      fist:    `<rect x="7" y="7" width="10" height="11" rx="3" fill="#fff"/><path d="M8 18v2h8v-2" stroke="#fff" stroke-width="2"/>`,
       skull:   `<circle cx="12" cy="10" r="6" fill="#fff"/><rect x="9" y="15" width="6" height="5" fill="#fff"/><circle cx="10" cy="10" r="1.5" fill="#171411"/><circle cx="14" cy="10" r="1.5" fill="#171411"/>`,
       shackle: `<circle cx="9" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="15" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/>`,
       coin:    `<circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 8v8M10 10h4" stroke="#fff" stroke-width="1.8"/>`,
@@ -571,7 +547,7 @@
       overlayLayer = null;
     }
 
-    // Stack order: Base Map -> Zones of Control -> Labels & Caravans -> Pins/Heatmap
+    // Stack order: Base Map -> Zones of Control -> Labels & Caravans -> Pins
     if (zonesVisible && cfg.zones) {
       zonesLayer = L.imageOverlay(cfg.zones, bounds, { opacity: 0.72 }).addTo(map);
     }
@@ -610,14 +586,6 @@
     btn.textContent = zonesVisible ? "Zones: ON" : "Zones: OFF";
     btn.classList.toggle("active", zonesVisible);
     syncRasterLayers();
-  }
-
-  function toggleHeatmap() {
-    heatmapVisible = !heatmapVisible;
-    const btn = document.getElementById("btn-heatmap");
-    btn.textContent = heatmapVisible ? "Heatmap: ON" : "Heatmap: OFF";
-    btn.classList.toggle("active", heatmapVisible);
-    updateHeatmapLayer(lastFilteredEvents);
   }
 
   function toggleAnalytics() {
@@ -731,80 +699,6 @@
       console.error("Error loading events:", err);
       document.getElementById("status-count").textContent = "Error loading events from Sheet.";
     }
-  }
-
-  const CanvasHeatLayer = L.GridLayer.extend({
-    setPoints: function (pts) {
-      this._heatPoints = pts || [];
-      this.redraw();
-    },
-    createTile: function (coords) {
-      const tile = document.createElement("canvas");
-      const size = this.getTileSize();
-      tile.width = size.x;
-      tile.height = size.y;
-      const ctx = tile.getContext("2d");
-
-      const pts = this._heatPoints || [];
-      if (!pts.length) return tile;
-
-      const tileOriginPx = coords.scaleBy(size);
-      const zoom = coords.z;
-      const radiusPx = Math.max(18, Math.min(70, 34 * Math.pow(1.25, zoom)));
-
-      pts.forEach(p => {
-        const latLng = L.latLng(p[0], p[1]);
-        const ptPx = map.project(latLng, zoom);
-        const localX = ptPx.x - tileOriginPx.x;
-        const localY = ptPx.y - tileOriginPx.y;
-
-        if (
-          localX + radiusPx < 0 ||
-          localX - radiusPx > size.x ||
-          localY + radiusPx < 0 ||
-          localY - radiusPx > size.y
-        ) {
-          return;
-        }
-
-        const weight = Math.max(0.25, Math.min(1, p[2] || 0.75));
-        const grad = ctx.createRadialGradient(localX, localY, 2, localX, localY, radiusPx);
-        grad.addColorStop(0.0, `rgba(220, 38, 38, ${0.55 * weight})`);
-        grad.addColorStop(0.45, `rgba(234, 88, 12, ${0.35 * weight})`);
-        grad.addColorStop(0.75, `rgba(234, 179, 8, ${0.18 * weight})`);
-        grad.addColorStop(1.0, "rgba(37, 99, 235, 0)");
-
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(localX, localY, radiusPx, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      return tile;
-    }
-  });
-
-  function updateHeatmapLayer(events) {
-    if (!heatmapVisible || !events || events.length === 0) {
-      if (heatLayer) {
-        map.removeLayer(heatLayer);
-      }
-      return;
-    }
-
-    const heatPoints = events.map(ev => {
-      const conf = (ev.confidence || "").toLowerCase();
-      const weight = conf.includes("high") ? 1.0 : conf.includes("low") ? 0.45 : 0.75;
-      return [Number(ev.y), Number(ev.x), weight];
-    });
-
-    if (!heatLayer) {
-      heatLayer = new CanvasHeatLayer({ tileSize: 256, updateWhenIdle: false });
-    }
-    if (!map.hasLayer(heatLayer)) {
-      heatLayer.addTo(map);
-    }
-    heatLayer.setPoints(heatPoints);
   }
 
   function updateAnalyticsPanel(events) {
@@ -1018,7 +912,6 @@
       }
     });
 
-    updateHeatmapLayer(filtered);
     if (document.getElementById("analytics-panel").classList.contains("open")) {
       updateAnalyticsPanel(filtered);
     }
