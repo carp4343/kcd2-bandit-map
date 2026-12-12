@@ -43,7 +43,7 @@
       align-items: center;
       flex-wrap: wrap;
     }
-    button, select, input {
+    button, select, input, .btn-link {
       font-family: inherit;
       background: #312921;
       color: #f0e6d2;
@@ -51,14 +51,15 @@
       padding: 5px 8px;
       border-radius: 4px;
       font-size: 0.82rem;
+      text-decoration: none;
     }
-    button {
+    button, .btn-link {
       cursor: pointer;
       font-weight: bold;
       display: inline-flex;
       align-items: center;
     }
-    button:hover {
+    button:hover, .btn-link:hover {
       background: #463b2f;
     }
     button.active {
@@ -296,6 +297,7 @@
     <button onclick="resetFilters()" title="Reset all filters">Reset</button>
     <button onclick="loadEvents()">Refresh</button>
     <button id="btn-snapshot" onclick="takeSnapshot()">Snapshot</button>
+    <a class="btn-link" href="editor.html" title="Switch to password-protected editor mode">Editor &rarr;</a>
   </div>
 </header>
 
