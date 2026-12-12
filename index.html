@@ -43,7 +43,7 @@
       align-items: center;
       flex-wrap: wrap;
     }
-    button, select, input, textarea, .btn-link {
+    button, select, input {
       font-family: inherit;
       background: #312921;
       color: #f0e6d2;
@@ -51,15 +51,14 @@
       padding: 5px 8px;
       border-radius: 4px;
       font-size: 0.82rem;
-      text-decoration: none;
     }
-    button, .btn-link {
+    button {
       cursor: pointer;
       font-weight: bold;
       display: inline-flex;
       align-items: center;
     }
-    button:hover, .btn-link:hover {
+    button:hover {
       background: #463b2f;
     }
     button.active {
@@ -77,7 +76,6 @@
     #map {
       flex: 1;
       background: #100e0c;
-      cursor: crosshair;
     }
 
     /* Collapsible Analytics Drawer */
@@ -187,38 +185,12 @@
       display: inline-block;
     }
 
-    /* Popup & Form Styling */
+    /* Popup Styling */
     .leaflet-popup-content-wrapper, .leaflet-popup-tip {
       background: #231d17;
       color: #e8dec8;
       border: 1px solid #8c6d46;
     }
-    .popup-form {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      width: 280px;
-      max-height: 72vh;
-      overflow-y: auto;
-      padding-right: 4px;
-    }
-    .popup-form label {
-      font-size: 0.75rem;
-      color: #c7b293;
-      margin-top: 2px;
-    }
-    .popup-form textarea {
-      resize: vertical;
-      min-height: 58px;
-    }
-    .popup-form button {
-      background: #8c2d19;
-      border-color: #d4af37;
-      margin-top: 6px;
-      padding: 7px;
-      justify-content: center;
-    }
-
     .report-card {
       width: 280px;
       max-height: 70vh;
@@ -286,7 +258,7 @@
 <header>
   <div class="title-block">
     <h1>Bohemia Crime &amp; Bandit Intelligence Map</h1>
-    <span class="hint">Click map to log incident &bull; Double-click dot to open Sheet row</span>
+    <span class="hint">Public Intelligence Ledger &bull; Click any dot to inspect incident report</span>
   </div>
 
   <div class="controls">
@@ -324,7 +296,6 @@
     <button onclick="resetFilters()" title="Reset all filters">Reset</button>
     <button onclick="loadEvents()">Refresh</button>
     <button id="btn-snapshot" onclick="takeSnapshot()">Snapshot</button>
-    <a id="sheet-master-link" class="btn-link" href="#" target="_blank" rel="noopener" title="Open full Google Sheet">Sheet &rarr;</a>
   </div>
 </header>
 
@@ -375,14 +346,8 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  // 1. GOOGLE APPS SCRIPT WEB APP URL:
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzb_pAiXgOyLbepubCv9pSYRijZ7mV89AnVRcKOT7lan_uLgWhvIK8mGvGxeIwR_5Ak/exec";
 
-  // 2. GOOGLE SHEET ID & EVENTS TAB GID (for direct row links):
-  const SHEET_ID = "1m5_-9iArdCEZac6B3t226R5Jql7VBULzSFAdrDquViw";
-  const SHEET_GID = "0";
-
-  // 3. BASE IMAGES & TRANSPARENT OVERLAYS (exact pixel dimensions):
   const MAPS = {
     Trosky: {
       image: "trosky.jpg",
@@ -400,7 +365,6 @@
     }
   };
 
-  // Grouped & Cleaned Crime/Intel Taxonomy
   const CRIME_GROUPS = [
     {
       label: "Violent & Tactical Attacks",
@@ -463,13 +427,9 @@
     crs: L.CRS.Simple,
     minZoom: -3,
     maxZoom: 2,
-    zoomSnap: 0.25,
-    doubleClickZoom: false
+    zoomSnap: 0.25
   });
   markersLayer.addTo(map);
-
-  document.getElementById("sheet-master-link").href =
-    `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${SHEET_GID}`;
 
   function buildGroupedOptionsHtml(includeAllOption) {
     let html = includeAllOption ? `<option value="ALL">All Crime &amp; Intel Types</option>` : "";
@@ -547,7 +507,6 @@
       overlayLayer = null;
     }
 
-    // Stack order: Base Map -> Zones of Control -> Labels & Caravans -> Pins
     if (zonesVisible && cfg.zones) {
       zonesLayer = L.imageOverlay(cfg.zones, bounds, { opacity: 0.72 }).addTo(map);
     }
@@ -659,11 +618,6 @@
     return true;
   }
 
-  function getSheetRowUrl(rowNum) {
-    if (!rowNum || !SHEET_ID) return "";
-    return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${SHEET_GID}&range=A${rowNum}:N${rowNum}`;
-  }
-
   function getConfidenceBadge(conf) {
     const val = (conf || "").toLowerCase();
     if (val.includes("high") || val.includes("confirmed")) {
@@ -689,7 +643,6 @@
   }
 
   async function loadEvents() {
-    if (!SCRIPT_URL || SCRIPT_URL.includes("PASTE_YOUR")) return;
     try {
       const res = await fetch(SCRIPT_URL);
       allEvents = await res.json();
@@ -712,7 +665,6 @@
 
     if (typeof Chart === "undefined") return;
 
-    // 1. Daily Time-Series Trend
     const dateCounts = {};
     events.forEach(ev => {
       if (!ev.datetime) return;
@@ -750,9 +702,7 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false }
-        },
+        plugins: { legend: { display: false } },
         scales: {
           x: {
             ticks: { color: "#cbb99b", font: { size: 10 } },
@@ -767,7 +717,6 @@
       }
     });
 
-    // 2. Breakdown by Crime & Intel Category
     const typeCounts = {};
     events.forEach(ev => {
       const t = ev.type || "Other";
@@ -806,9 +755,7 @@
             renderMarkers();
           }
         },
-        plugins: {
-          legend: { display: false }
-        },
+        plugins: { legend: { display: false } },
         scales: {
           x: {
             beginAtZero: true,
@@ -858,14 +805,9 @@
 
     filtered.forEach(ev => {
       const meta = getTypeMeta(ev.type);
-      const sheetUrl = getSheetRowUrl(ev._row);
 
       const docLinkHtml = ev.doc_link
         ? `<a href="${ev.doc_link}" target="_blank" rel="noopener">Open Written Report (Google Doc) &rarr;</a>`
-        : "";
-
-      const sheetLinkHtml = sheetUrl
-        ? `<a href="${sheetUrl}" target="_blank" rel="noopener">Open Row ${ev._row} in Google Sheet &rarr;</a>`
         : "";
 
       const popupHtml = `
@@ -893,23 +835,13 @@
 
           <div class="report-desc">${ev.description || ""}</div>
 
-          <div class="report-links">
-            ${docLinkHtml}
-            ${sheetLinkHtml}
-          </div>
+          ${docLinkHtml ? `<div class="report-links">${docLinkHtml}</div>` : ""}
         </div>
       `;
 
-      const marker = L.marker([Number(ev.y), Number(ev.x)], { icon: getCrimeDotIcon(ev.type) })
+      L.marker([Number(ev.y), Number(ev.x)], { icon: getCrimeDotIcon(ev.type) })
         .bindPopup(popupHtml)
         .addTo(markersLayer);
-
-      if (sheetUrl) {
-        marker.on("dblclick", function(e) {
-          L.DomEvent.stopPropagation(e);
-          window.open(sheetUrl, "_blank", "noopener");
-        });
-      }
     });
 
     if (document.getElementById("analytics-panel").classList.contains("open")) {
@@ -918,114 +850,6 @@
 
     document.getElementById("status-count").textContent =
       `Showing ${filtered.length} of ${regionTotal} incident(s) in ${currentRegion}`;
-  }
-
-  // Click map to log a new crime/intel pin
-  map.on("click", function(e) {
-    const y = Math.round(e.latlng.lat);
-    const x = Math.round(e.latlng.lng);
-
-    const now = new Date();
-    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    const defaultDt = now.toISOString().slice(0, 16);
-
-    const formHtml = `
-      <form class="popup-form" onsubmit="submitPin(event, ${y}, ${x})">
-        <strong style="color:#d4af37;">Log Crime / Intel (${currentRegion})</strong>
-
-        <label>Crime / Intel Type</label>
-        <select id="f-type" required>${buildGroupedOptionsHtml(false)}</select>
-
-        <label>Incident Title</label>
-        <input id="f-title" placeholder="e.g., Millers Road Cart Robbery" required />
-
-        <label>Date &amp; Time (Real-Life Calendar)</label>
-        <input id="f-datetime" type="datetime-local" value="${defaultDt}" required />
-
-        <label>Lighting / Period of Day</label>
-        <select id="f-timeofday">
-          <option value="Dawn">Dawn</option>
-          <option value="Morning">Morning</option>
-          <option value="Afternoon">Afternoon</option>
-          <option value="Dusk / Evening">Dusk / Evening</option>
-          <option value="Night">Night</option>
-          <option value="Unspecified">Unspecified</option>
-        </select>
-
-        <label>Confidence Level</label>
-        <select id="f-confidence">
-          <option value="Confirmed / High">Confirmed / High</option>
-          <option value="Credible / Medium" selected>Credible / Medium</option>
-          <option value="Unverified / Low">Unverified / Low</option>
-        </select>
-
-        <label>Case Status</label>
-        <select id="f-status">
-          <option value="Open / Unresolved">Open / Unresolved</option>
-          <option value="Under Investigation">Under Investigation</option>
-          <option value="Resolved / Neutralized">Resolved / Neutralized</option>
-          <option value="Cold / Archived">Cold / Archived</option>
-        </select>
-
-        <label>Suspected Individuals</label>
-        <input id="f-suspects" placeholder="Names, aliases, armor/gear, gang tags" required />
-
-        <label>Involved Persons (Victims / Witnesses)</label>
-        <input id="f-involved" placeholder="Merchants, guards, villagers, witnesses" required />
-
-        <label>Summary of What Happened</label>
-        <textarea id="f-desc" placeholder="Key facts, stolen goods, route direction, clues..." required></textarea>
-
-        <label>Google Doc Report Link (Optional)</label>
-        <input id="f-doc" type="url" placeholder="https://docs.google.com/..." />
-
-        <button type="submit" id="f-submit">Save Incident Pin</button>
-      </form>
-    `;
-
-    L.popup({ maxWidth: 310 }).setLatLng(e.latlng).setContent(formHtml).openOn(map);
-  });
-
-  async function submitPin(e, y, x) {
-    e.preventDefault();
-    const btn = document.getElementById("f-submit");
-    btn.disabled = true;
-    btn.textContent = "Saving...";
-
-    const payload = {
-      region: currentRegion,
-      y: y,
-      x: x,
-      type: document.getElementById("f-type").value,
-      title: document.getElementById("f-title").value,
-      datetime: document.getElementById("f-datetime").value,
-      time_of_day: document.getElementById("f-timeofday").value,
-      confidence: document.getElementById("f-confidence").value,
-      status: document.getElementById("f-status").value,
-      suspects: document.getElementById("f-suspects").value,
-      involved: document.getElementById("f-involved").value,
-      description: document.getElementById("f-desc").value,
-      doc_link: document.getElementById("f-doc").value
-    };
-
-    try {
-      await fetch(SCRIPT_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-
-      map.closePopup();
-      allEvents.push(payload);
-      populateMonthOptions();
-      renderMarkers();
-      setTimeout(loadEvents, 1500);
-    } catch (err) {
-      alert("Failed to save incident. Check your Script URL.");
-      btn.disabled = false;
-      btn.textContent = "Save Incident Pin";
-    }
   }
 
   async function takeSnapshot() {
