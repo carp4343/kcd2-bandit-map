@@ -309,8 +309,10 @@
       height: 100%;
       display: block;
       background: radial-gradient(circle at center, #221c16 0%, #120f0c 100%);
+      user-select: none;
     }
-    .graph-node { cursor: pointer; }
+    .graph-node { cursor: grab; }
+    .graph-node:active { cursor: grabbing; }
     .graph-node text {
       font-family: Georgia, serif;
       font-size: 11.5px;
@@ -319,11 +321,11 @@
       text-shadow: 0 1px 3px #000, 0 0 6px #000;
     }
 
-    /* Field Reference Ledger */
+    /* Field Reference Document Styling */
     .ref-layout {
       display: grid;
       grid-template-columns: 250px 1fr;
-      gap: 16px;
+      gap: 18px;
       align-items: start;
     }
     @media (max-width: 780px) {
@@ -343,7 +345,7 @@
       background: transparent;
       border: 1px solid transparent;
       color: #dfd2b8;
-      padding: 6px 8px;
+      padding: 7px 9px;
       border-radius: 4px;
       font-weight: normal;
       display: block;
@@ -354,18 +356,94 @@
       border-color: #8c6d46;
       color: #d4af37;
     }
-    .ref-reader {
-      background: #231d17;
-      border: 1px solid #7a603e;
-      border-radius: 6px;
-      padding: 18px 22px;
-      line-height: 1.6;
+    .ref-doc-sheet {
+      background: #e9dec6;
+      color: #231b14;
+      border: 1px solid #9d7e52;
+      border-radius: 4px;
+      padding: 26px 32px;
+      box-shadow: inset 0 0 28px rgba(122, 92, 52, 0.22), 0 8px 24px rgba(0, 0, 0, 0.55);
+      max-width: 860px;
     }
-    .ref-body {
-      white-space: pre-wrap;
-      font-size: 0.92rem;
-      color: #ece1ca;
-      margin-top: 12px;
+    .ref-doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1.5px solid #b5986b;
+      font-size: 0.78rem;
+      color: #5c4731;
+    }
+    .ref-doc-title {
+      font-size: 1.5rem;
+      color: #1c150f;
+      margin-bottom: 14px;
+      letter-spacing: 0.3px;
+    }
+    .ref-doc-body {
+      font-size: 0.96rem;
+      line-height: 1.68;
+      color: #241c15;
+    }
+    .ref-doc-body h1, .ref-doc-body h2, .ref-doc-body h3 {
+      color: #1d150e;
+      margin: 16px 0 6px;
+      padding-bottom: 3px;
+      border-bottom: 1px solid rgba(139, 109, 70, 0.35);
+    }
+    .ref-doc-body h1 { font-size: 1.28rem; }
+    .ref-doc-body h2 { font-size: 1.12rem; }
+    .ref-doc-body h3 { font-size: 1.0rem; border-bottom: none; }
+    .ref-doc-body p { margin-bottom: 10px; }
+    .ref-doc-body ul { margin: 6px 0 12px 22px; }
+    .ref-doc-body li { margin-bottom: 4px; }
+    .ref-doc-body blockquote {
+      margin: 10px 0;
+      padding: 8px 14px;
+      border-left: 3px solid #8c2d19;
+      background: rgba(140, 109, 70, 0.12);
+      color: #3a2b1d;
+      font-style: italic;
+    }
+    .ref-doc-body img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 12px 0;
+      border: 1.5px solid #8c6d46;
+      border-radius: 3px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+    }
+    .ref-doc-body a {
+      color: #7c2414;
+      font-weight: bold;
+      text-decoration: underline;
+    }
+    .ref-doc-body .wiki-link {
+      color: #6d1f11;
+      background: rgba(140, 109, 70, 0.18);
+      border-color: rgba(120, 88, 48, 0.55);
+    }
+
+    .editor-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      background: #1b1612;
+      border: 1px solid #5a4732;
+      border-bottom: none;
+      border-radius: 4px 4px 0 0;
+      padding: 6px;
+    }
+    .editor-toolbar button {
+      padding: 3px 7px;
+      font-size: 0.76rem;
+    }
+    .editor-toolbar + textarea {
+      border-radius: 0 0 4px 4px;
     }
 
     /* Slide-Over Drawer */
@@ -374,7 +452,7 @@
       position: fixed;
       top: 0;
       right: 0;
-      width: 460px;
+      width: 470px;
       max-width: 100vw;
       height: 100vh;
       background: #221c16;
@@ -514,7 +592,7 @@
   <div class="brand-row">
     <div class="title-block">
       <h1>Bohemia Intelligence Ledger <span style="color:#ef4444; font-size:0.78rem;">[CLASSIFIED]</span></h1>
-      <span class="hint">Click map to drop pin &bull; Or open Report Writer for any report</span>
+      <span class="hint">Click map to drop pin &bull; Or open Report Writer for any report or definition</span>
     </div>
 
     <nav class="nav-tabs" aria-label="Primary Views">
@@ -604,12 +682,12 @@
   <!-- 2. DOSSIERS VIEW -->
   <section id="view-dossiers" class="view-pane scroll-view">
     <div class="view-toolbar">
-      <h2>Dossiers &amp; Field Reports</h2>
+      <h2>Dossiers &amp; Definitions</h2>
       <div class="filter-strip">
         <select id="dos-location-filter" onchange="renderDossiers()">
-          <option value="ALL">Mapped &amp; Unpinned</option>
+          <option value="ALL">All Entries</option>
           <option value="MAPPED">Map Pins Only</option>
-          <option value="UNPINNED">Unpinned Notes Only</option>
+          <option value="UNPINNED">Unpinned / Definitions</option>
         </select>
         <select id="dos-class-filter" onchange="renderDossiers()">
           <option value="ALL">All Clearances</option>
@@ -621,7 +699,7 @@
         </select>
         <select id="dos-type-filter" onchange="renderDossiers()"></select>
         <input id="dos-search" type="text" placeholder="Search dossiers..." oninput="renderDossiers()" style="width:180px;" />
-        <button class="gold-btn" onclick="openReportWriter()">+ New Dossier</button>
+        <button class="gold-btn" onclick="openReportWriter()">+ New Entry</button>
       </div>
     </div>
     <div id="dossiers-list" class="dossier-grid"></div>
@@ -630,7 +708,7 @@
   <!-- 3. MIND MAP VIEW -->
   <section id="view-mindmap" class="view-pane">
     <div class="view-toolbar" style="margin-bottom:0; padding:10px 16px; background:#1c1713;">
-      <h2>Connectivity Mind Map</h2>
+      <h2>Connectivity Mind Map <span style="font-size:0.74rem; color:#b5a68e; font-weight:normal;">(Drag nodes to arrange &bull; Click to inspect)</span></h2>
       <div class="filter-strip">
         <select id="mm-time" onchange="renderMindMap()">
           <option value="ALL">All Time</option>
@@ -672,13 +750,13 @@
           <option value="Reference">Reference</option>
           <option value="Archive">Archive</option>
         </select>
-        <button class="gold-btn" onclick="openReferenceEditor()">+ New Reference Entry</button>
+        <button class="gold-btn" onclick="openReferenceEditor()">+ New Reference Document</button>
       </div>
     </div>
     <div class="ref-layout">
       <div id="ref-index" class="ref-index"></div>
-      <div id="ref-reader" class="ref-reader">
-        <p style="color:#b5a68e;">Select a reference entry on the left, or click + New Reference Entry to publish one.</p>
+      <div id="ref-reader">
+        <p style="color:#b5a68e;">Select a reference document on the left, or click + New Reference Document to create one.</p>
       </div>
     </div>
   </section>
@@ -770,11 +848,12 @@
     {
       label: "Intelligence & Infrastructure",
       items: [
-        { name: "Dead Drop",    color: "#2563eb", symbol: "camp" },
-        { name: "Safehouse",    color: "#1d4ed8", symbol: "camp" },
-        { name: "Sighting",     color: "#65a30d", symbol: "eye" },
-        { name: "Surveillance", color: "#4d7c0f", symbol: "eye" },
-        { name: "Other",        color: "#71717a", symbol: "pin" }
+        { name: "Dead Drop",         color: "#2563eb", symbol: "camp" },
+        { name: "Safehouse",         color: "#1d4ed8", symbol: "camp" },
+        { name: "Sighting",          color: "#65a30d", symbol: "eye" },
+        { name: "Surveillance",      color: "#4d7c0f", symbol: "eye" },
+        { name: "Definition / Topic", color: "#b48a3c", symbol: "book" },
+        { name: "Other",             color: "#71717a", symbol: "pin" }
       ]
     }
   ];
@@ -795,6 +874,7 @@
   let focusedNodeId = null;
   let selectedRefId = null;
   let lastMapEvents = [];
+  const customNodeCoords = new Map();
   const markersLayer = L.layerGroup();
 
   const map = L.map("map", {
@@ -892,8 +972,7 @@
       if (target) {
         return `<button type="button" class="wiki-link" onclick="openDossierById('${escapeAttr(target.id)}')">${label}</button>`;
       }
-      // Clicking an uncreated topic/entity opens a defining parent note for it instead of a new unrelated note
-      return `<button type="button" class="wiki-link defining-prompt" title="Create defining note for '${escapeAttr(label)}'" onclick="openDefiningNote('${escapeAttr(label)}')">${label}</button>`;
+      return `<button type="button" class="wiki-link defining-prompt" title="Create definition note for '${escapeAttr(label)}'" onclick="openDefiningNote('${escapeAttr(label)}')">${label}</button>`;
     });
   }
 
@@ -910,15 +989,15 @@
 
     openReportWriter({
       title: cleanTitle,
-      type: "Other",
+      type: "Definition / Topic",
       region: "",
       y: "",
       x: "",
       classification: "Confidential",
       description: ""
-    }, `Create Parent Note: ${cleanTitle}`, `
+    }, `Define [[${cleanTitle}]]`, `
       <div class="backlinks-box" style="margin-top:0; padding-top:0; border-top:none; margin-bottom:6px;">
-        <h4>Reports Already Mentioning [[${escapeHtml(rawTopic)}]]</h4>
+        <h4>Reports Mentioning [[${escapeHtml(rawTopic)}]]</h4>
         <div>${mentionChips}</div>
       </div>
     `);
@@ -942,35 +1021,42 @@
     const r = reportsData.find(item => String(item.id) === String(id));
     if (!r) return;
 
+    const isDefinition = r.type === "Definition / Topic";
     const backlinks = getBacklinksForReport(r);
     const hasCoords = r.y !== "" && r.y !== null && r.x !== "" && r.x !== null && !isNaN(Number(r.y)) && !isNaN(Number(r.x));
 
     const locateBtn = hasCoords
       ? `<button onclick="jumpToMapPin('${escapeAttr(r.region || "Trosky")}', ${Number(r.y)}, ${Number(r.x)})">Locate on Map</button>`
-      : `<span style="font-size:0.76rem; color:#a8987e;">Unpinned Note</span>`;
+      : "";
 
     const backlinksHtml = backlinks.length
       ? backlinks.map(b => `<span class="backlink-chip" onclick="openDossierById('${escapeAttr(b.id)}')">${escapeHtml(b.title)} (${escapeHtml(b.id)})</span>`).join("")
-      : `<span style="font-size:0.78rem; color:#9c8c74;">No other dossiers link to this entry yet.</span>`;
+      : `<span style="font-size:0.78rem; color:#9c8c74;">No other entries link here yet.</span>`;
+
+    const metaBlock = isDefinition
+      ? `<div style="font-size:0.8rem; color:#cbb99b; border-top:1px solid #3f3326; border-bottom:1px solid #3f3326; padding:7px 0;">
+           <strong>Definition / Topic Entry</strong> &bull; Updated: ${escapeHtml(r.datetime || "N/A")}
+         </div>`
+      : `<div style="font-size:0.8rem; color:#cbb99b; line-height:1.5; border-top:1px solid #3f3326; border-bottom:1px solid #3f3326; padding:8px 0;">
+           <strong>Region:</strong> ${escapeHtml(r.region || "Unassigned")} &bull;
+           <strong>Date:</strong> ${escapeHtml(r.datetime || "N/A")} (${escapeHtml(r.time_of_day || "N/A")})<br/>
+           <strong>Confidence:</strong> ${escapeHtml(r.confidence || "Unverified")}<br/>
+           <strong>Suspects:</strong> ${renderLinkedTextHtml(r.suspects || "None recorded")}<br/>
+           <strong>Involved:</strong> ${renderLinkedTextHtml(r.involved || "None recorded")}
+           ${r.source_handle ? `<br/><strong>Handle:</strong> ${escapeHtml(r.source_handle)}` : ""}
+         </div>`;
 
     const html = `
       <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
         <span class="badge ${classBadgeCss(r.classification)}">${escapeHtml(r.classification || "Confidential")}</span>
         <span class="badge" style="background:#322920; border:1px solid #6e583f;">${escapeHtml(r.type || "Other")}</span>
-        <span class="badge" style="background:#2b241d; border:1px solid #554433;">${escapeHtml(r.status || "Active")}</span>
+        ${!isDefinition ? `<span class="badge" style="background:#2b241d; border:1px solid #554433;">${escapeHtml(r.status || "Active")}</span>` : ""}
         <span style="margin-left:auto; font-size:0.78rem; color:#cbb99b;">${escapeHtml(r.id)}</span>
       </div>
 
       <h2 style="font-size:1.18rem; color:#f4ead3; line-height:1.3;">${escapeHtml(r.title || "Untitled")}</h2>
 
-      <div style="font-size:0.8rem; color:#cbb99b; line-height:1.5; border-top:1px solid #3f3326; border-bottom:1px solid #3f3326; padding:8px 0;">
-        <strong>Region:</strong> ${escapeHtml(r.region || "Unassigned")} &bull;
-        <strong>Date:</strong> ${escapeHtml(r.datetime || "N/A")} (${escapeHtml(r.time_of_day || "N/A")})<br/>
-        <strong>Confidence:</strong> ${escapeHtml(r.confidence || "Unverified")}<br/>
-        <strong>Suspects:</strong> ${renderLinkedTextHtml(r.suspects || "None recorded")}<br/>
-        <strong>Involved:</strong> ${renderLinkedTextHtml(r.involved || "None recorded")}
-        ${r.source_handle ? `<br/><strong>Handle:</strong> ${escapeHtml(r.source_handle)}` : ""}
-      </div>
+      ${metaBlock}
 
       <div style="font-size:0.9rem; line-height:1.55; color:#efe4ce;">
         ${renderLinkedTextHtml(r.description || "")}
@@ -979,15 +1065,15 @@
       <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
         ${locateBtn}
         <button onclick="focusMindMapOnNode('${escapeAttr(r.id)}')">View in Mind Map</button>
-        <button onclick="openReportWriter(${JSON.stringify(r).replace(/"/g, "&quot;")})">Edit Dossier</button>
+        <button onclick="openReportWriter(${JSON.stringify(r).replace(/"/g, "&quot;")})">Edit</button>
       </div>
 
       <div class="backlinks-box">
-        <h4>Mentioned In (Backlinks)</h4>
+        <h4>Referenced In</h4>
         <div>${backlinksHtml}</div>
       </div>
     `;
-    openDrawer(`${r.id} — Dossier`, html);
+    openDrawer(`${r.id} — ${isDefinition ? "Definition" : "Dossier"}`, html);
   }
 
   function jumpToMapPin(region, y, x) {
@@ -1001,22 +1087,20 @@
   }
 
   // =========================================================
-  // REPORT WRITER
+  // REPORT WRITER (Adapts cleanly for Definition / Topic vs Incident Report)
   // =========================================================
 
   function openReportWriter(preset = {}, customHeading = "", topBannerHtml = "") {
     const isEdit = Boolean(preset && preset.id);
-    const defaultRegion = preset.region !== undefined ? preset.region : currentRegion;
+    const initialType = preset.type || "Other";
+    const isDef = initialType === "Definition / Topic";
+    const defaultRegion = preset.region !== undefined ? preset.region : (isDef ? "" : currentRegion);
     const yVal = preset.y !== undefined && preset.y !== null ? preset.y : "";
     const xVal = preset.x !== undefined && preset.x !== null ? preset.x : "";
 
     const html = `
       ${topBannerHtml}
       <form id="report-writer-form" onsubmit="saveReportForm(event, '${escapeAttr(preset.id || "")}')" style="display:flex; flex-direction:column; gap:8px;">
-        <div style="font-size:0.78rem; color:#cbb99b; background:#1b1612; padding:7px 9px; border-radius:4px; border:1px solid #443627;">
-          Leave <strong>Y</strong> and <strong>X</strong> blank for reports without a map pin. Type <code>[[</code> inside notes to link a dossier or topic.
-        </div>
-
         <div class="form-grid">
           <div class="form-field full">
             <label>Title</label>
@@ -1025,7 +1109,7 @@
 
           <div class="form-field">
             <label>Type</label>
-            <select id="rw-type">${buildTypeOptions(preset.type || "Other")}</select>
+            <select id="rw-type" onchange="toggleDefinitionFields()">${buildTypeOptions(initialType)}</select>
           </div>
 
           <div class="form-field">
@@ -1037,84 +1121,98 @@
             </select>
           </div>
 
-          <div class="form-field">
-            <label>Region</label>
-            <select id="rw-region">
-              <option value="Trosky" ${defaultRegion === "Trosky" ? "selected" : ""}>Trosky</option>
-              <option value="Kuttenberg" ${defaultRegion === "Kuttenberg" ? "selected" : ""}>Kuttenberg</option>
-              <option value="" ${defaultRegion === "" ? "selected" : ""}>Unassigned / General</option>
-            </select>
-          </div>
+          <div id="incident-extra-fields" class="form-grid full" style="display:${isDef ? "none" : "grid"}; padding:0;">
+            <div class="form-field">
+              <label>Region</label>
+              <select id="rw-region">
+                <option value="Trosky" ${defaultRegion === "Trosky" ? "selected" : ""}>Trosky</option>
+                <option value="Kuttenberg" ${defaultRegion === "Kuttenberg" ? "selected" : ""}>Kuttenberg</option>
+                <option value="" ${defaultRegion === "" ? "selected" : ""}>Unassigned</option>
+              </select>
+            </div>
 
-          <div class="form-field">
-            <label>Date</label>
-            <input id="rw-datetime" type="date" value="${escapeAttr((preset.datetime || new Date().toISOString().slice(0, 10)).slice(0, 10))}" />
-          </div>
+            <div class="form-field">
+              <label>Date</label>
+              <input id="rw-datetime" type="date" value="${escapeAttr((preset.datetime || new Date().toISOString().slice(0, 10)).slice(0, 10))}" />
+            </div>
 
-          <div class="form-field">
-            <label>Y Coordinate</label>
-            <input id="rw-y" type="number" value="${escapeAttr(yVal)}" placeholder="Blank if unpinned" />
-          </div>
+            <div class="form-field">
+              <label>Y Coordinate (Optional)</label>
+              <input id="rw-y" type="number" value="${escapeAttr(yVal)}" placeholder="Blank if unpinned" />
+            </div>
 
-          <div class="form-field">
-            <label>X Coordinate</label>
-            <input id="rw-x" type="number" value="${escapeAttr(xVal)}" placeholder="Blank if unpinned" />
-          </div>
+            <div class="form-field">
+              <label>X Coordinate (Optional)</label>
+              <input id="rw-x" type="number" value="${escapeAttr(xVal)}" placeholder="Blank if unpinned" />
+            </div>
 
-          <div class="form-field">
-            <label>Time of Day</label>
-            <select id="rw-tod">
-              ${["", "Dawn", "Day", "Dusk", "Night"].map(t =>
-                `<option value="${t}" ${(preset.time_of_day || "") === t ? "selected" : ""}>${t || "Unspecified"}</option>`
-              ).join("")}
-            </select>
-          </div>
+            <div class="form-field">
+              <label>Time of Day</label>
+              <select id="rw-tod">
+                ${["", "Dawn", "Day", "Dusk", "Night"].map(t =>
+                  `<option value="${t}" ${(preset.time_of_day || "") === t ? "selected" : ""}>${t || "Unspecified"}</option>`
+                ).join("")}
+              </select>
+            </div>
 
-          <div class="form-field">
-            <label>Confidence</label>
-            <select id="rw-conf">
-              ${["Confirmed", "Credible", "Unverified", "Rumor"].map(cf =>
-                `<option value="${cf}" ${(preset.confidence || "Credible") === cf ? "selected" : ""}>${cf}</option>`
-              ).join("")}
-            </select>
-          </div>
+            <div class="form-field">
+              <label>Confidence</label>
+              <select id="rw-conf">
+                ${["Confirmed", "Credible", "Unverified", "Rumor"].map(cf =>
+                  `<option value="${cf}" ${(preset.confidence || "Credible") === cf ? "selected" : ""}>${cf}</option>`
+                ).join("")}
+              </select>
+            </div>
 
-          <div class="form-field">
-            <label>Status</label>
-            <select id="rw-status">
-              ${["Active", "Resolved", "Compromised", "Decommissioned"].map(st =>
-                `<option value="${st}" ${(preset.status || "Active") === st ? "selected" : ""}>${st}</option>`
-              ).join("")}
-            </select>
-          </div>
+            <div class="form-field">
+              <label>Status</label>
+              <select id="rw-status">
+                ${["Active", "Resolved", "Compromised", "Decommissioned"].map(st =>
+                  `<option value="${st}" ${(preset.status || "Active") === st ? "selected" : ""}>${st}</option>`
+                ).join("")}
+              </select>
+            </div>
 
-          <div class="form-field">
-            <label>Handle</label>
-            <input id="rw-handle" value="${escapeAttr(preset.source_handle || "")}" placeholder="Codename or leave blank" />
+            <div class="form-field">
+              <label>Handle (Optional)</label>
+              <input id="rw-handle" value="${escapeAttr(preset.source_handle || "")}" placeholder="Leave blank if none" />
+            </div>
+
+            <div class="form-field full">
+              <label>Suspects</label>
+              <input id="rw-suspects" value="${escapeAttr(preset.suspects || "")}" placeholder="Named individuals, gear, or [[links]]" />
+            </div>
+
+            <div class="form-field full">
+              <label>Involved</label>
+              <input id="rw-involved" value="${escapeAttr(preset.involved || "")}" placeholder="Factions, witnesses, or [[links]]" />
+            </div>
           </div>
 
           <div class="form-field full">
-            <label>Suspects</label>
-            <input id="rw-suspects" value="${escapeAttr(preset.suspects || "")}" placeholder="Named individuals, gear, or [[links]]" />
-          </div>
-
-          <div class="form-field full">
-            <label>Involved</label>
-            <input id="rw-involved" value="${escapeAttr(preset.involved || "")}" placeholder="Factions, witnesses, or [[links]]" />
-          </div>
-
-          <div class="form-field full">
-            <label>Notes (type [[ to link)</label>
-            <textarea id="rw-desc" oninput="handleWikiAutocomplete(this)" onkeydown="handleAutocompleteKey(event, this)" placeholder="Write definitions or report notes. Type [[ to link...">${escapeHtml(preset.description || "")}</textarea>
+            <label id="rw-desc-label">${isDef ? "Definition & Key Notes (type [[ to link)" : "Report Notes (type [[ to link)"}</label>
+            <textarea id="rw-desc" oninput="handleWikiAutocomplete(this)" onkeydown="handleAutocompleteKey(event, this)" placeholder="Write definitions or report details. Type [[ to link...">${escapeHtml(preset.description || "")}</textarea>
           </div>
         </div>
 
         <button type="submit" id="rw-submit" class="active" style="justify-content:center; padding:8px;">
-          ${isEdit ? "Save Changes" : "Publish Report"}
+          ${isEdit ? "Save Changes" : (isDef ? "Save Definition" : "Publish Report")}
         </button>
       </form>
     `;
-    openDrawer(customHeading || (isEdit ? `Edit ${preset.id}` : "Report Writer"), html);
+    openDrawer(customHeading || (isEdit ? `Edit ${preset.id}` : (isDef ? "New Definition" : "Report Writer")), html);
+  }
+
+  function toggleDefinitionFields() {
+    const typeVal = document.getElementById("rw-type")?.value;
+    const extra = document.getElementById("incident-extra-fields");
+    const descLabel = document.getElementById("rw-desc-label");
+    if (!extra) return;
+    const isDef = typeVal === "Definition / Topic";
+    extra.style.display = isDef ? "none" : "grid";
+    if (descLabel) {
+      descLabel.textContent = isDef ? "Definition & Key Notes (type [[ to link)" : "Report Notes (type [[ to link)";
+    }
   }
 
   async function saveReportForm(e, existingId) {
@@ -1123,26 +1221,28 @@
     btn.disabled = true;
     btn.textContent = "Saving...";
 
-    const yRaw = document.getElementById("rw-y").value.trim();
-    const xRaw = document.getElementById("rw-x").value.trim();
+    const typeVal = document.getElementById("rw-type").value;
+    const isDef = typeVal === "Definition / Topic";
+    const yRaw = isDef ? "" : (document.getElementById("rw-y")?.value.trim() || "");
+    const xRaw = isDef ? "" : (document.getElementById("rw-x")?.value.trim() || "");
 
     const data = {
       id: existingId || undefined,
-      region: document.getElementById("rw-region").value,
+      region: isDef ? "" : (document.getElementById("rw-region")?.value || ""),
       y: yRaw === "" ? "" : Number(yRaw),
       x: xRaw === "" ? "" : Number(xRaw),
-      type: document.getElementById("rw-type").value,
+      type: typeVal,
       title: document.getElementById("rw-title").value.trim(),
-      datetime: document.getElementById("rw-datetime").value,
-      time_of_day: document.getElementById("rw-tod").value,
-      suspects: document.getElementById("rw-suspects").value.trim(),
-      involved: document.getElementById("rw-involved").value.trim(),
-      confidence: document.getElementById("rw-conf").value,
-      status: document.getElementById("rw-status").value,
+      datetime: isDef ? new Date().toISOString().slice(0, 10) : (document.getElementById("rw-datetime")?.value || new Date().toISOString().slice(0, 10)),
+      time_of_day: isDef ? "" : (document.getElementById("rw-tod")?.value || ""),
+      suspects: isDef ? "" : (document.getElementById("rw-suspects")?.value.trim() || ""),
+      involved: isDef ? "" : (document.getElementById("rw-involved")?.value.trim() || ""),
+      confidence: isDef ? "Confirmed" : (document.getElementById("rw-conf")?.value || "Credible"),
+      status: isDef ? "Active" : (document.getElementById("rw-status")?.value || "Active"),
       description: document.getElementById("rw-desc").value,
       classification: document.getElementById("rw-class").value,
       review_status: "Approved",
-      source_handle: document.getElementById("rw-handle").value.trim()
+      source_handle: isDef ? "" : (document.getElementById("rw-handle")?.value.trim() || "")
     };
 
     try {
@@ -1160,7 +1260,7 @@
       closeDrawer();
       setTimeout(loadLedgerData, 1000);
     } catch (err) {
-      alert("Unable to save report.");
+      alert("Unable to save entry.");
       btn.disabled = false;
       btn.textContent = existingId ? "Save Changes" : "Publish Report";
     }
@@ -1177,11 +1277,7 @@
     const pos = textarea.selectionStart;
     const textBefore = textarea.value.slice(0, pos);
     const match = textBefore.match(/\[\[([^\[\]]*)$/);
-
-    if (!match) {
-      hideAutocomplete();
-      return;
-    }
+    if (!match) { hideAutocomplete(); return; }
 
     const query = match[1].toLowerCase().trim();
     const candidates = [];
@@ -1192,7 +1288,7 @@
       const k = normalizeKey(r.title);
       if (!seenKeys.has(k)) {
         seenKeys.add(k);
-        candidates.push({ label: r.title, kind: r.id });
+        candidates.push({ label: r.title, kind: r.type === "Definition / Topic" ? "Definition" : r.id });
       }
     });
 
@@ -1201,18 +1297,12 @@
       const k = normalizeKey(ed.target_title);
       if (!seenKeys.has(k)) {
         seenKeys.add(k);
-        candidates.push({ label: ed.target_title, kind: ed.resolved_target_id ? "Dossier" : "Topic" });
+        candidates.push({ label: ed.target_title, kind: ed.resolved_target_id ? "Entry" : "Topic" });
       }
     });
 
-    acMatches = candidates
-      .filter(c => !query || c.label.toLowerCase().includes(query))
-      .slice(0, 8);
-
-    if (!acMatches.length) {
-      hideAutocomplete();
-      return;
-    }
+    acMatches = candidates.filter(c => !query || c.label.toLowerCase().includes(query)).slice(0, 8);
+    if (!acMatches.length) { hideAutocomplete(); return; }
 
     acSelectedIndex = 0;
     const menu = document.getElementById("autocomplete-menu");
@@ -1273,7 +1363,7 @@
   }
 
   // =========================================================
-  // MAP RENDERING & CLICK-TO-PIN
+  // MAP RENDERING
   // =========================================================
 
   function buildTypeOptions(selectedVal) {
@@ -1306,6 +1396,7 @@
       { label: "Property / Contraband", color: "#d97706" },
       { label: "Dead Drop / Safehouse", color: "#2563eb" },
       { label: "Sighting / Surveillance", color: "#65a30d" },
+      { label: "Definition / Topic", color: "#b48a3c" },
       { label: "Other", color: "#71717a" }
     ];
     document.getElementById("legend-bar").innerHTML = groups
@@ -1369,7 +1460,7 @@
   }
 
   function matchesTimeframe(ev, mode) {
-    if (ev.type === "Dead Drop" || ev.type === "Safehouse") return true;
+    if (ev.type === "Dead Drop" || ev.type === "Safehouse" || ev.type === "Definition / Topic") return true;
     if (mode === "ALL") return true;
     if (!ev.datetime) return true;
     const d = new Date(ev.datetime);
@@ -1542,23 +1633,24 @@
 
     const container = document.getElementById("dossiers-list");
     if (!list.length) {
-      container.innerHTML = `<p style="color:#b5a68e;">No matching dossiers found.</p>`;
+      container.innerHTML = `<p style="color:#b5a68e;">No matching entries found.</p>`;
       return;
     }
 
     container.innerHTML = list.map(r => {
+      const isDef = r.type === "Definition / Topic";
       const hasCoords = r.y !== "" && r.y !== null && r.x !== "" && r.x !== null && !isNaN(Number(r.y)) && !isNaN(Number(r.x));
-      const locLabel = hasCoords ? `${escapeHtml(r.region || "Map")} (${Math.round(r.y)}, ${Math.round(r.x)})` : "Unpinned Note";
+      const subLine = isDef
+        ? `<strong>${escapeHtml(r.id)}</strong> &bull; Definition / Topic`
+        : `<strong>${escapeHtml(r.id)}</strong> &bull; ${escapeHtml(r.type || "Other")} &bull; ${hasCoords ? `${escapeHtml(r.region || "Map")} (${Math.round(r.y)}, ${Math.round(r.x)})` : "Unpinned"}<br/>Date: ${escapeHtml(r.datetime || "N/A")} &bull; Status: ${escapeHtml(r.status || "Active")}`;
+
       return `
         <article class="dossier-card" onclick="openDossierById('${escapeAttr(r.id)}')">
           <div class="card-top">
             <div class="card-title">${escapeHtml(r.title || "Untitled")}</div>
             <span class="badge ${classBadgeCss(r.classification)}">${escapeHtml(r.classification || "Confidential")}</span>
           </div>
-          <div class="card-meta">
-            <strong>${escapeHtml(r.id)}</strong> &bull; ${escapeHtml(r.type || "Other")} &bull; ${locLabel}<br/>
-            Date: ${escapeHtml(r.datetime || "N/A")} &bull; Status: ${escapeHtml(r.status || "Active")}
-          </div>
+          <div class="card-meta">${subLine}</div>
           <div class="card-excerpt">${escapeHtml(stripBrackets(r.description || "").slice(0, 165))}${(r.description || "").length > 165 ? "..." : ""}</div>
         </article>
       `;
@@ -1566,7 +1658,7 @@
   }
 
   // =========================================================
-  // MIND MAP VIEW (Explicit visible lines + node/topic edges)
+  // MIND MAP VIEW (True Hop Depth, Spread Layout, Draggable Nodes)
   // =========================================================
 
   function clearMindMapFocus() {
@@ -1580,12 +1672,6 @@
     switchView("mindmap");
   }
 
-  function focusMindMapOnConcept(label) {
-    closeDrawer();
-    focusedNodeId = "CONCEPT:" + normalizeKey(label);
-    switchView("mindmap");
-  }
-
   function collectEdgesFromApproved(approved, showGhosts) {
     const allowedIds = new Set(approved.map(r => r.id));
     const nodesMap = new Map();
@@ -1593,16 +1679,16 @@
 
     approved.forEach(r => {
       const hasCoords = r.y !== "" && r.y !== null && r.x !== "" && r.x !== null && !isNaN(Number(r.y)) && !isNaN(Number(r.x));
+      const isDef = r.type === "Definition / Topic";
       nodesMap.set(r.id, {
         id: r.id,
         label: r.title || r.id,
-        kind: hasCoords ? "pin" : "dossier",
+        kind: isDef ? "definition" : (hasCoords ? "pin" : "dossier"),
         color: getTypeMeta(r.type).color,
         degree: 0
       });
     });
 
-    // Build edges both from backend edgesData AND directly from [[links]] in approved reports
     approved.forEach(r => {
       const combined = [r.description, r.involved, r.suspects].join("\n");
       const matches = [...combined.matchAll(/\[\[([^\]]+)\]\]/g)];
@@ -1631,7 +1717,6 @@
       });
     });
 
-    // Also include any resolved edges from edgesData if present
     edgesData.forEach(ed => {
       if (!allowedIds.has(ed.source_id)) return;
       const targetDossier = ed.resolved_target_id ? findReportByRef(ed.resolved_target_id) : findReportByRef(ed.target_label);
@@ -1670,10 +1755,35 @@
     return { nodesMap, links };
   }
 
+  function getNodesWithinHops(startId, maxHops, allNodes, allLinks) {
+    const adj = new Map();
+    allNodes.forEach(n => adj.set(n.id, new Set()));
+    allLinks.forEach(l => {
+      adj.get(l.source)?.add(l.target);
+      adj.get(l.target)?.add(l.source);
+    });
+
+    const distMap = new Map([[startId, 0]]);
+    let frontier = [startId];
+    for (let h = 1; h <= maxHops; h++) {
+      const next = [];
+      frontier.forEach(curr => {
+        (adj.get(curr) || []).forEach(nb => {
+          if (!distMap.has(nb)) {
+            distMap.set(nb, h);
+            next.push(nb);
+          }
+        });
+      });
+      frontier = next;
+    }
+    return distMap;
+  }
+
   function renderMindMap() {
     const svg = document.getElementById("mindmap-canvas");
-    const width = Math.max(svg.clientWidth || window.innerWidth, 400);
-    const height = Math.max(svg.clientHeight || (window.innerHeight - 120), 320);
+    const width = Math.max(svg.clientWidth || window.innerWidth, 450);
+    const height = Math.max(svg.clientHeight || (window.innerHeight - 120), 340);
 
     const tf = document.getElementById("mm-time").value;
     const hopsMode = document.getElementById("mm-hops").value;
@@ -1689,74 +1799,75 @@
     let visibleNodes = Array.from(nodesMap.values());
     let visibleLinks = links;
 
-    if (focusedNodeId && nodesMap.has(focusedNodeId) && hopsMode !== "ALL") {
+    if (hopsMode !== "ALL") {
       const maxHops = Number(hopsMode);
-      const adj = new Map();
-      visibleNodes.forEach(n => adj.set(n.id, new Set()));
-      links.forEach(l => {
-        adj.get(l.source)?.add(l.target);
-        adj.get(l.target)?.add(l.source);
-      });
-      const visited = new Set([focusedNodeId]);
-      let frontier = [focusedNodeId];
-      for (let h = 0; h < maxHops; h++) {
-        const next = [];
-        frontier.forEach(curr => {
-          (adj.get(curr) || []).forEach(nb => {
-            if (!visited.has(nb)) {
-              visited.add(nb);
-              next.push(nb);
-            }
-          });
-        });
-        frontier = next;
+      let anchorId = focusedNodeId && nodesMap.has(focusedNodeId) ? focusedNodeId : null;
+      if (!anchorId && visibleNodes.length) {
+        const sortedByDeg = [...visibleNodes].sort((a, b) => b.degree - a.degree);
+        anchorId = sortedByDeg[0].id;
+        focusedNodeId = anchorId;
       }
-      visibleNodes = visibleNodes.filter(n => visited.has(n.id));
-      visibleLinks = links.filter(l => visited.has(l.source) && visited.has(l.target));
+      if (anchorId) {
+        const distMap = getNodesWithinHops(anchorId, maxHops, visibleNodes, links);
+        visibleNodes = visibleNodes.filter(n => distMap.has(n.id));
+        visibleLinks = links.filter(l => distMap.has(l.source) && distMap.has(l.target));
+      }
     }
 
     const cx = width / 2;
     const cy = height / 2;
-    const baseRadius = Math.min(width, height) * 0.32;
+    const spreadRadius = Math.min(width, height) * 0.38;
 
     visibleNodes.forEach((n, i) => {
-      const angle = (2 * Math.PI * i) / Math.max(visibleNodes.length, 1);
-      const ring = n.id === focusedNodeId ? 0 : (0.55 + (i % 3) * 0.24);
-      n.x = cx + Math.cos(angle) * baseRadius * ring;
-      n.y = cy + Math.sin(angle) * baseRadius * ring;
+      if (customNodeCoords.has(n.id)) {
+        const saved = customNodeCoords.get(n.id);
+        n.x = saved.x;
+        n.y = saved.y;
+      } else {
+        const angle = (2 * Math.PI * i) / Math.max(visibleNodes.length, 1) - Math.PI / 2;
+        const factor = n.id === focusedNodeId ? 0.12 : (0.65 + (i % 3) * 0.22);
+        n.x = cx + Math.cos(angle) * spreadRadius * factor;
+        n.y = cy + Math.sin(angle) * spreadRadius * factor;
+      }
     });
 
     const nodeById = new Map(visibleNodes.map(n => [n.id, n]));
 
-    for (let iter = 0; iter < 70; iter++) {
+    // Spread layout with strong repulsion and gentle edge pull so lines/nodes stay spaced apart
+    for (let iter = 0; iter < 110; iter++) {
       for (let i = 0; i < visibleNodes.length; i++) {
         for (let j = i + 1; j < visibleNodes.length; j++) {
           const a = visibleNodes[i], b = visibleNodes[j];
+          if (customNodeCoords.has(a.id) && customNodeCoords.has(b.id)) continue;
           let dx = b.x - a.x, dy = b.y - a.y;
           const dist = Math.max(Math.hypot(dx, dy), 1);
-          const repulse = 3000 / (dist * dist);
-          a.x -= (dx / dist) * repulse;
-          a.y -= (dy / dist) * repulse;
-          b.x += (dx / dist) * repulse;
-          b.y += (dy / dist) * repulse;
+          const minSep = 125;
+          const repulse = dist < minSep ? ((minSep - dist) * 0.45) + (3800 / (dist * dist)) : (2400 / (dist * dist));
+          const ux = dx / dist, uy = dy / dist;
+          if (!customNodeCoords.has(a.id)) { a.x -= ux * repulse; a.y -= uy * repulse; }
+          if (!customNodeCoords.has(b.id)) { b.x += ux * repulse; b.y += uy * repulse; }
         }
       }
+
       visibleLinks.forEach(l => {
         const a = nodeById.get(l.source), b = nodeById.get(l.target);
         if (!a || !b) return;
         const dx = b.x - a.x, dy = b.y - a.y;
         const dist = Math.max(Math.hypot(dx, dy), 1);
-        const pull = (dist - 135) * 0.045;
-        a.x += (dx / dist) * pull;
-        a.y += (dy / dist) * pull;
-        b.x -= (dx / dist) * pull;
-        b.y -= (dy / dist) * pull;
+        const idealLen = 175;
+        const pull = (dist - idealLen) * 0.025;
+        const ux = dx / dist, uy = dy / dist;
+        if (!customNodeCoords.has(a.id)) { a.x += ux * pull; a.y += uy * pull; }
+        if (!customNodeCoords.has(b.id)) { b.x -= ux * pull; b.y -= uy * pull; }
       });
+
       visibleNodes.forEach(n => {
-        n.x += (cx - n.x) * 0.015;
-        n.y += (cy - n.y) * 0.015;
-        n.x = Math.max(75, Math.min(width - 75, n.x));
-        n.y = Math.max(55, Math.min(height - 55, n.y));
+        if (!customNodeCoords.has(n.id)) {
+          n.x += (cx - n.x) * 0.008;
+          n.y += (cy - n.y) * 0.008;
+        }
+        n.x = Math.max(85, Math.min(width - 85, n.x));
+        n.y = Math.max(60, Math.min(height - 65, n.y));
       });
     }
 
@@ -1766,6 +1877,7 @@
 
     const linksGroup = document.createElementNS(ns, "g");
     const nodesGroup = document.createElementNS(ns, "g");
+    const lineRefs = [];
 
     visibleLinks.forEach(l => {
       const a = nodeById.get(l.source), b = nodeById.get(l.target);
@@ -1777,24 +1889,36 @@
       line.setAttribute("x2", b.x);
       line.setAttribute("y2", b.y);
       line.setAttribute("stroke", isHi ? "#e6be4a" : "#9c7b50");
-      line.setAttribute("stroke-opacity", isHi ? "1" : "0.75");
+      line.setAttribute("stroke-opacity", isHi ? "1" : "0.78");
       line.setAttribute("stroke-width", isHi ? "2.6" : "1.8");
       linksGroup.appendChild(line);
+      lineRefs.push({ line, a, b });
     });
+
+    function refreshLinesForNode(movedNode) {
+      lineRefs.forEach(({ line, a, b }) => {
+        if (a.id === movedNode.id || b.id === movedNode.id) {
+          line.setAttribute("x1", a.x);
+          line.setAttribute("y1", a.y);
+          line.setAttribute("x2", b.x);
+          line.setAttribute("y2", b.y);
+        }
+      });
+    }
 
     visibleNodes.forEach(n => {
       const g = document.createElementNS(ns, "g");
       g.setAttribute("class", "graph-node");
       g.setAttribute("transform", `translate(${n.x}, ${n.y})`);
 
-      const r = Math.min(18, 9 + n.degree * 2);
-      if (n.kind === "dossier") {
+      const r = Math.min(18, 9 + n.degree * 1.8);
+      if (n.kind === "dossier" || n.kind === "definition") {
         const rect = document.createElementNS(ns, "rect");
         rect.setAttribute("x", -r);
         rect.setAttribute("y", -r);
         rect.setAttribute("width", r * 2);
         rect.setAttribute("height", r * 2);
-        rect.setAttribute("rx", 4);
+        rect.setAttribute("rx", n.kind === "definition" ? 8 : 3);
         rect.setAttribute("fill", n.color);
         rect.setAttribute("stroke", n.id === focusedNodeId ? "#fff" : "#d4af37");
         rect.setAttribute("stroke-width", n.id === focusedNodeId ? "3" : "1.8");
@@ -1816,14 +1940,51 @@
       txt.textContent = n.label;
       g.appendChild(txt);
 
-      g.addEventListener("click", () => {
-        focusedNodeId = n.id;
-        if (n.id.startsWith("CONCEPT:")) {
-          openDefiningNote(n.label);
-        } else {
-          openDossierById(n.id);
+      // Pointer drag support so nodes can be moved freely
+      let isDragging = false;
+      let movedDistance = 0;
+      let startClientX = 0, startClientY = 0;
+
+      g.addEventListener("pointerdown", (ev) => {
+        ev.stopPropagation();
+        isDragging = true;
+        movedDistance = 0;
+        startClientX = ev.clientX;
+        startClientY = ev.clientY;
+        g.setPointerCapture(ev.pointerId);
+      });
+
+      g.addEventListener("pointermove", (ev) => {
+        if (!isDragging) return;
+        const ctm = svg.getScreenCTM();
+        const scaleX = ctm ? ctm.a : 1;
+        const scaleY = ctm ? ctm.d : 1;
+        const dx = (ev.clientX - startClientX) / scaleX;
+        const dy = (ev.clientY - startClientY) / scaleY;
+        movedDistance += Math.hypot(ev.clientX - startClientX, ev.clientY - startClientY);
+        startClientX = ev.clientX;
+        startClientY = ev.clientY;
+
+        n.x = Math.max(70, Math.min(width - 70, n.x + dx));
+        n.y = Math.max(45, Math.min(height - 55, n.y + dy));
+        customNodeCoords.set(n.id, { x: n.x, y: n.y });
+        g.setAttribute("transform", `translate(${n.x}, ${n.y})`);
+        refreshLinesForNode(n);
+      });
+
+      g.addEventListener("pointerup", (ev) => {
+        if (!isDragging) return;
+        isDragging = false;
+        g.releasePointerCapture(ev.pointerId);
+        if (movedDistance < 6) {
+          focusedNodeId = n.id;
+          if (n.id.startsWith("CONCEPT:")) {
+            openDefiningNote(n.label);
+          } else {
+            openDossierById(n.id);
+          }
+          renderMindMap();
         }
-        renderMindMap();
       });
 
       nodesGroup.appendChild(g);
@@ -1834,7 +1995,7 @@
   }
 
   // =========================================================
-  // FIELD REFERENCE VIEW + CREATE/EDIT REFERENCE ENTRY
+  // FIELD REFERENCE VIEW (Parchment Document + Formatting + Images)
   // =========================================================
 
   function renderReference() {
@@ -1844,8 +2005,8 @@
     const readerEl = document.getElementById("ref-reader");
 
     if (!docs.length) {
-      idxEl.innerHTML = `<span style="font-size:0.8rem; color:#a8987e; padding:6px;">No entries in this topic.</span>`;
-      readerEl.innerHTML = `<p style="color:#b5a68e;">No reference entries yet. Click <strong>+ New Reference Entry</strong> to publish one.</p>`;
+      idxEl.innerHTML = `<span style="font-size:0.8rem; color:#a8987e; padding:6px;">No documents in this topic.</span>`;
+      readerEl.innerHTML = `<div class="ref-doc-sheet"><p style="color:#5c4731;">No reference documents in this filter. Click <strong>+ New Reference Document</strong> to create one.</p></div>`;
       return;
     }
 
@@ -1855,26 +2016,103 @@
 
     idxEl.innerHTML = docs.map(d => `
       <button type="button" class="ref-nav-item ${d.doc_id === selectedRefId ? "active" : ""}" onclick="selectReferenceDoc('${escapeAttr(d.doc_id)}')">
-        <div style="font-size:0.7rem; color:#b5a68e;">${escapeHtml(d.topic || "Reference")}</div>
+        <div style="font-size:0.68rem; color:#9d8868; text-transform:uppercase;">${escapeHtml(d.topic || "Reference")}</div>
         <div>${escapeHtml(d.title || d.doc_id)}</div>
       </button>
     `).join("");
 
     const activeDoc = docs.find(d => d.doc_id === selectedRefId) || docs[0];
     readerEl.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <div style="display:flex; gap:6px; align-items:center;">
-          <span class="badge" style="background:#322920; border:1px solid #8c6d46; color:#d4af37;">${escapeHtml(activeDoc.topic || "Reference")}</span>
-          <span class="badge" style="background:#262019; border:1px solid #554433;">${escapeHtml(activeDoc.min_tier || "classified")}</span>
+      <article class="ref-doc-sheet">
+        <div class="ref-doc-header">
+          <div>
+            <strong>${escapeHtml(activeDoc.topic || "Reference")}</strong> &bull;
+            <span>Tier: ${escapeHtml(activeDoc.min_tier || "classified")}</span> &bull;
+            <span>${escapeHtml(activeDoc.doc_id || "")}</span>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <span>Revised: ${escapeHtml(activeDoc.updated_at || "N/A")}</span>
+            <button type="button" onclick="openReferenceEditor(${JSON.stringify(activeDoc).replace(/"/g, "&quot;")})">Edit Document</button>
+          </div>
         </div>
-        <div style="display:flex; gap:8px; align-items:center;">
-          <span style="font-size:0.78rem; color:#b5a68e;">Updated: ${escapeHtml(activeDoc.updated_at || "N/A")}</span>
-          <button type="button" onclick="openReferenceEditor(${JSON.stringify(activeDoc).replace(/"/g, "&quot;")})">Edit</button>
-        </div>
-      </div>
-      <h3 style="font-size:1.25rem; color:#f4ead3; margin-top:8px;">${escapeHtml(activeDoc.title || "Untitled")}</h3>
-      <div class="ref-body">${renderLinkedTextHtml(activeDoc.body || "")}</div>
+        <h3 class="ref-doc-title">${escapeHtml(activeDoc.title || "Untitled Document")}</h3>
+        <div class="ref-doc-body">${renderRichDocumentHtml(activeDoc.body || "")}</div>
+      </article>
     `;
+  }
+
+  function renderRichInlineHtml(text) {
+    let html = escapeHtml(text || "");
+    // Images: ![alt](url)
+    html = html.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+|[^\s)]+\.(?:png|jpe?g|gif|webp))\)/gi, (_, alt, src) =>
+      `<img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}" loading="lazy" />`
+    );
+    // Markdown links: [label](url)
+    html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, lbl, url) =>
+      `<a href="${escapeAttr(url)}" target="_blank" rel="noopener">${lbl}</a>`
+    );
+    // Bold & italic
+    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    // [[Dossier / Topic]] links
+    html = html.replace(/\[\[([^\]]+)\]\]/g, (_, rawInner) => {
+      const label = rawInner.trim();
+      const target = findReportByRef(label);
+      if (target) {
+        return `<button type="button" class="wiki-link" onclick="openDossierById('${escapeAttr(target.id)}')">${label}</button>`;
+      }
+      return `<button type="button" class="wiki-link defining-prompt" onclick="openDefiningNote('${escapeAttr(label)}')">${label}</button>`;
+    });
+    return html;
+  }
+
+  function renderRichDocumentHtml(bodyText) {
+    const lines = String(bodyText || "").split(/\r?\n/);
+    let out = "";
+    let inList = false;
+
+    const closeList = () => {
+      if (inList) {
+        out += "</ul>";
+        inList = false;
+      }
+    };
+
+    lines.forEach(rawLine => {
+      const line = rawLine.trim();
+      if (!line) {
+        closeList();
+        return;
+      }
+      if (line.startsWith("### ")) {
+        closeList();
+        out += `<h3>${renderRichInlineHtml(line.slice(4))}</h3>`;
+      } else if (line.startsWith("## ")) {
+        closeList();
+        out += `<h2>${renderRichInlineHtml(line.slice(3))}</h2>`;
+      } else if (line.startsWith("# ")) {
+        closeList();
+        out += `<h1>${renderRichInlineHtml(line.slice(2))}</h1>`;
+      } else if (line.startsWith("> ")) {
+        closeList();
+        out += `<blockquote>${renderRichInlineHtml(line.slice(2))}</blockquote>`;
+      } else if (/^[-*]\s+/.test(line)) {
+        if (!inList) {
+          out += "<ul>";
+          inList = true;
+        }
+        out += `<li>${renderRichInlineHtml(line.replace(/^[-*]\s+/, ""))}</li>`;
+      } else if (/^!\[([^\]]*)\]\(([^)]+)\)$/.test(line)) {
+        closeList();
+        out += renderRichInlineHtml(line);
+      } else {
+        closeList();
+        out += `<p>${renderRichInlineHtml(rawLine)}</p>`;
+      }
+    });
+
+    closeList();
+    return out;
   }
 
   function selectReferenceDoc(docId) {
@@ -1887,8 +2125,8 @@
     const html = `
       <form onsubmit="saveReferenceEntry(event, '${escapeAttr(doc.doc_id || "")}')" style="display:flex; flex-direction:column; gap:10px;">
         <div class="form-field">
-          <label>Title</label>
-          <input id="ref-title" value="${escapeAttr(doc.title || "")}" placeholder="e.g., Colors & Heraldry Key or Classification Guide" required />
+          <label>Document Title</label>
+          <input id="ref-title" value="${escapeAttr(doc.title || "")}" placeholder="e.g., Faction Colors & Heraldry Key" required />
         </div>
 
         <div class="form-grid">
@@ -1902,7 +2140,7 @@
           </div>
 
           <div class="form-field">
-            <label>Minimum Access Tier</label>
+            <label>Access Tier</label>
             <select id="ref-tier">
               ${["public", "informant", "classified"].map(tr =>
                 `<option value="${tr}" ${(doc.min_tier || "classified") === tr ? "selected" : ""}>${tr}</option>`
@@ -1912,16 +2150,56 @@
         </div>
 
         <div class="form-field">
-          <label>Body</label>
-          <textarea id="ref-body" style="min-height:220px;" placeholder="Write reference details, keys, or guidelines..." required>${escapeHtml(doc.body || "")}</textarea>
+          <label>Document Body</label>
+          <div class="editor-toolbar">
+            <button type="button" onclick="insertRefSnippet('## ', '')">H2</button>
+            <button type="button" onclick="insertRefSnippet('**', '**')">Bold</button>
+            <button type="button" onclick="insertRefSnippet('*', '*')">Italic</button>
+            <button type="button" onclick="insertRefSnippet('- ', '')">Bullet</button>
+            <button type="button" onclick="insertRefSnippet('> ', '')">Quote</button>
+            <button type="button" onclick="insertRefSnippet('[[', ']]')">[[Link]]</button>
+            <button type="button" onclick="promptRefLink()">Link URL</button>
+            <button type="button" onclick="promptRefImage()">+ Image</button>
+          </div>
+          <textarea id="ref-body" style="min-height:240px;" placeholder="Use ## Headings, **bold**, *italic*, - bullets, > quotes, [[links]], [text](https://...), or + Image..." required>${escapeHtml(doc.body || "")}</textarea>
         </div>
 
         <button type="submit" id="ref-submit" class="active" style="justify-content:center; padding:8px;">
-          ${isEdit ? "Update Reference Entry" : "Publish Reference Entry"}
+          ${isEdit ? "Save Document" : "Publish Document"}
         </button>
       </form>
     `;
-    openDrawer(isEdit ? `Edit ${doc.doc_id}` : "New Reference Entry", html);
+    openDrawer(isEdit ? `Edit ${doc.doc_id}` : "New Reference Document", html);
+  }
+
+  function insertRefSnippet(prefix, suffix) {
+    const ta = document.getElementById("ref-body");
+    if (!ta) return;
+    const start = ta.selectionStart, end = ta.selectionEnd;
+    const selected = ta.value.slice(start, end) || "text";
+    const inserted = prefix + selected + suffix;
+    ta.value = ta.value.slice(0, start) + inserted + ta.value.slice(end);
+    ta.focus();
+    ta.setSelectionRange(start + prefix.length, start + prefix.length + selected.length);
+  }
+
+  function promptRefLink() {
+    const url = prompt("Enter URL (https://...):");
+    if (!url) return;
+    const label = prompt("Link label:", "Source") || "Source";
+    insertRefSnippet(`[${label}](${url.trim()})`, "");
+  }
+
+  function promptRefImage() {
+    const url = prompt("Enter image URL (e.g., GitHub raw/asset URL):");
+    if (!url) return;
+    const caption = prompt("Caption (optional):", "Field Illustration") || "Field Illustration";
+    const ta = document.getElementById("ref-body");
+    if (!ta) return;
+    const snippet = `\n![${caption}](${url.trim()})\n`;
+    const pos = ta.selectionStart;
+    ta.value = ta.value.slice(0, pos) + snippet + ta.value.slice(pos);
+    ta.focus();
   }
 
   async function saveReferenceEntry(e, docId) {
@@ -1953,9 +2231,9 @@
       closeDrawer();
       setTimeout(loadLedgerData, 1000);
     } catch (err) {
-      alert("Failed to save reference entry.");
+      alert("Failed to save reference document.");
       btn.disabled = false;
-      btn.textContent = docId ? "Update Reference Entry" : "Publish Reference Entry";
+      btn.textContent = docId ? "Save Document" : "Publish Document";
     }
   }
 
