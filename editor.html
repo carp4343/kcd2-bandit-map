@@ -3,59 +3,52 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>[EDITOR] Bohemia Crime &amp; Bandit Intelligence Map</title>
+  <title>[CLASSIFIED] Bohemia Intelligence Ledger</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: Georgia, serif;
-      background: #171411;
+      font-family: Georgia, "Times New Roman", serif;
+      background: #15120f;
       color: #e8dec8;
       height: 100vh;
       display: flex;
       flex-direction: column;
+      overflow: hidden;
     }
 
-    /* Editor Lock Gate */
+    /* Auth Gate */
     #auth-gate {
       position: fixed;
       inset: 0;
-      background: rgba(16, 14, 12, 0.96);
+      background: rgba(14, 12, 10, 0.96);
       z-index: 9999;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 16px;
     }
-    #auth-gate.unlocked {
-      display: none;
-    }
+    #auth-gate.unlocked { display: none; }
     .auth-box {
-      background: #231d17;
+      background: #221c16;
       border: 1.5px solid #8c6d46;
       border-radius: 6px;
       padding: 20px 22px;
-      width: 340px;
+      width: 350px;
       max-width: 100%;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.85);
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
-    .auth-box h2 {
-      font-size: 1.05rem;
-      color: #d4af37;
-    }
-    .auth-box p {
-      font-size: 0.82rem;
-      color: #cbb99b;
-      line-height: 1.4;
-    }
+    .auth-box h2 { font-size: 1.08rem; color: #d4af37; }
+    .auth-box p { font-size: 0.82rem; color: #cbb99b; line-height: 1.45; }
 
+    /* Top Bar & View Navigation */
     header {
-      background: #231d17;
+      background: #211b15;
       border-bottom: 2px solid #8c2d19;
       padding: 8px 14px;
       display: flex;
@@ -65,15 +58,52 @@
       gap: 8px;
       z-index: 1000;
     }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
     .title-block h1 {
-      font-size: 1.08rem;
+      font-size: 1.05rem;
       color: #d4af37;
       letter-spacing: 0.4px;
     }
     .title-block .hint {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: #b5a68e;
     }
+    .nav-tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .nav-tab {
+      background: #2c241c;
+      color: #dfd2b8;
+      border: 1px solid #655038;
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .nav-tab:hover { background: #3d3227; }
+    .nav-tab.active {
+      background: #8c2d19;
+      border-color: #d4af37;
+      color: #fff;
+    }
+    .pending-pill {
+      background: #d4af37;
+      color: #171411;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 0.72rem;
+      margin-left: 5px;
+      font-weight: bold;
+    }
+
     .controls {
       display: flex;
       gap: 5px;
@@ -82,7 +112,7 @@
     }
     button, select, input, textarea, .btn-link {
       font-family: inherit;
-      background: #312921;
+      background: #302820;
       color: #f0e6d2;
       border: 1px solid #6e583f;
       padding: 5px 8px;
@@ -96,15 +126,37 @@
       display: inline-flex;
       align-items: center;
     }
-    button:hover, .btn-link:hover {
-      background: #463b2f;
-    }
+    button:hover, .btn-link:hover { background: #453a2e; }
     button.active {
       background: #8c2d19;
       border-color: #d4af37;
       color: #fff;
     }
-    #map-container {
+    button.gold-btn {
+      background: #5b4319;
+      border-color: #d4af37;
+      color: #f8edd2;
+    }
+    button.gold-btn:hover { background: #745620; }
+
+    /* Main Workspace */
+    #workspace {
+      position: relative;
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+    .view-pane {
+      display: none;
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .view-pane.active { display: flex; }
+
+    /* Map View */
+    #map-wrap {
       position: relative;
       flex: 1;
       display: flex;
@@ -116,27 +168,23 @@
       background: #100e0c;
       cursor: crosshair;
     }
-
-    /* Collapsible Analytics Drawer */
     #analytics-panel {
       display: none;
       position: absolute;
       top: 10px;
       right: 10px;
-      width: 440px;
-      max-width: calc(100vw - 20px);
-      max-height: calc(100% - 54px);
+      width: 420px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100% - 50px);
       overflow-y: auto;
       background: rgba(29, 24, 19, 0.96);
       border: 1px solid #8c6d46;
       border-radius: 6px;
       padding: 12px 14px;
-      z-index: 950;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
+      z-index: 900;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.75);
     }
-    #analytics-panel.open {
-      display: block;
-    }
+    #analytics-panel.open { display: block; }
     .panel-header {
       display: flex;
       justify-content: space-between;
@@ -145,33 +193,22 @@
       padding-bottom: 6px;
       margin-bottom: 10px;
     }
-    .panel-header h2 {
-      font-size: 0.96rem;
-      color: #d4af37;
-    }
+    .panel-header h2 { font-size: 0.95rem; color: #d4af37; }
     .kpi-row {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .kpi-card {
       background: #28211a;
       border: 1px solid #4d3d2c;
       border-radius: 4px;
-      padding: 6px 8px;
+      padding: 6px;
       text-align: center;
     }
-    .kpi-val {
-      font-size: 1.15rem;
-      font-weight: bold;
-      color: #f0e6d2;
-    }
-    .kpi-lbl {
-      font-size: 0.7rem;
-      color: #b5a68e;
-      text-transform: uppercase;
-    }
+    .kpi-val { font-size: 1.1rem; font-weight: bold; color: #f0e6d2; }
+    .kpi-lbl { font-size: 0.68rem; color: #b5a68e; text-transform: uppercase; }
     .chart-box {
       background: #241e18;
       border: 1px solid #3f3326;
@@ -179,22 +216,11 @@
       padding: 8px;
       margin-bottom: 10px;
     }
-    .chart-box h3 {
-      font-size: 0.78rem;
-      color: #cbb99b;
-      margin-bottom: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-    }
-    .chart-wrap {
-      position: relative;
-      height: 155px;
-      width: 100%;
-    }
+    .chart-box h3 { font-size: 0.76rem; color: #cbb99b; margin-bottom: 6px; text-transform: uppercase; }
+    .chart-wrap { position: relative; height: 150px; width: 100%; }
 
-    /* Legend & Status Bar */
     .bottom-bar {
-      background: #231d17;
+      background: #211b15;
       border-top: 1px solid #4d3d2c;
       padding: 6px 14px;
       display: flex;
@@ -205,116 +231,285 @@
       font-size: 0.78rem;
       color: #cfc0a5;
     }
-    .legend {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
+    .legend { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
     .legend-dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      border: 1.5px solid #f0e6d2;
-      display: inline-block;
+      width: 11px; height: 11px; border-radius: 50%;
+      border: 1.5px solid #f0e6d2; display: inline-block;
     }
 
-    /* Popup & Form Styling */
-    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
-      background: #231d17;
-      color: #e8dec8;
-      border: 1px solid #8c6d46;
+    /* Dossiers, Mind Map, Field Reference & Review Queue Views */
+    .scroll-view {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+      background: #171310;
     }
-    .popup-form {
+    .view-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #4a3b2b;
+    }
+    .view-toolbar h2 { font-size: 1.05rem; color: #d4af37; }
+    .filter-strip { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    .dossier-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 12px;
+    }
+    .dossier-card {
+      background: #221c16;
+      border: 1px solid #5a4732;
+      border-radius: 6px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      width: 280px;
-      max-height: 72vh;
-      overflow-y: auto;
-      padding-right: 4px;
+      gap: 7px;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
     }
-    .popup-form label {
-      font-size: 0.75rem;
-      color: #c7b293;
-      margin-top: 2px;
-    }
-    .popup-form textarea {
-      resize: vertical;
-      min-height: 58px;
-    }
-    .popup-form button {
-      background: #8c2d19;
-      border-color: #d4af37;
-      margin-top: 6px;
-      padding: 7px;
-      justify-content: center;
-    }
-
-    .report-card {
-      width: 280px;
-      max-height: 70vh;
-      overflow-y: auto;
-    }
-    .report-header {
+    .dossier-card:hover { border-color: #d4af37; }
+    .card-top {
       display: flex;
-      align-items: center;
+      justify-content: space-between;
+      align-items: flex-start;
       gap: 8px;
-      margin-bottom: 6px;
     }
-    .symbol-box {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      border: 1.5px solid #f0e6d2;
-    }
+    .card-title { font-size: 0.98rem; color: #f3e8d0; font-weight: bold; }
+    .card-meta { font-size: 0.76rem; color: #b9a78b; line-height: 1.4; }
+    .card-excerpt { font-size: 0.84rem; color: #dfd2b8; line-height: 1.42; }
+
     .badge {
       display: inline-block;
       padding: 2px 6px;
       border-radius: 3px;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: bold;
       text-transform: uppercase;
+      border: 1px solid transparent;
     }
-    .conf-high { background: #166534; color: #dcfce7; }
-    .conf-med  { background: #92400e; color: #fef3c7; }
-    .conf-low  { background: #3f3f46; color: #e4e4e7; }
-    .report-meta {
-      font-size: 0.8rem;
-      color: #cbb99b;
-      line-height: 1.45;
-      margin: 6px 0;
-      border-top: 1px solid #3f3326;
-      border-bottom: 1px solid #3f3326;
-      padding: 6px 0;
+    .class-unclassified { background: #2d3748; color: #e2e8f0; border-color: #4a5568; }
+    .class-internal { background: #1e3a5f; color: #dbeafe; border-color: #3b82f6; }
+    .class-confidential { background: #5c4318; color: #fef3c7; border-color: #d4af37; }
+    .class-secret { background: #6b2116; color: #fee2e2; border-color: #ef4444; }
+    .class-top-secret { background: #450a0a; color: #fecaca; border-color: #f87171; }
+    .status-pending { background: #78350f; color: #fde68a; border-color: #f59e0b; }
+
+    /* Mind Map Layout */
+    #mindmap-layout {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
     }
-    .report-desc {
-      font-size: 0.86rem;
-      line-height: 1.4;
-      margin-top: 4px;
+    #mindmap-canvas {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at center, #211b15 0%, #120f0c 100%);
     }
-    .report-links {
-      margin-top: 8px;
+    .graph-node { cursor: pointer; }
+    .graph-node text {
+      font-family: Georgia, serif;
+      font-size: 11px;
+      fill: #efe4ce;
+      pointer-events: none;
+      text-shadow: 0 1px 3px #000, 0 0 6px #000;
+    }
+    .graph-link {
+      stroke: #8c6d46;
+      stroke-opacity: 0.55;
+      stroke-width: 1.5;
+    }
+    .graph-link.highlighted {
+      stroke: #d4af37;
+      stroke-opacity: 1;
+      stroke-width: 2.5;
+    }
+
+    /* Field Reference Ledger */
+    .ref-layout {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 780px) {
+      .ref-layout { grid-template-columns: 1fr; }
+    }
+    .ref-index {
+      background: #221c16;
+      border: 1px solid #5a4732;
+      border-radius: 6px;
+      padding: 10px;
       display: flex;
       flex-direction: column;
       gap: 4px;
     }
-    .report-links a {
-      color: #d4af37;
-      font-size: 0.82rem;
-      text-decoration: none;
+    .ref-nav-item {
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: #dfd2b8;
+      padding: 6px 8px;
+      border-radius: 4px;
+      font-weight: normal;
     }
-    .report-links a:hover {
+    .ref-nav-item:hover, .ref-nav-item.active {
+      background: #33291f;
+      border-color: #8c6d46;
+      color: #d4af37;
+    }
+    .ref-reader {
+      background: #231d17;
+      border: 1px solid #7a603e;
+      border-radius: 6px;
+      padding: 18px 22px;
+      line-height: 1.6;
+    }
+    .ref-body {
+      white-space: pre-wrap;
+      font-size: 0.92rem;
+      color: #ece1ca;
+      margin-top: 12px;
+    }
+
+    /* Slide-Over Drawer (Dossier Reader & Report Writer) */
+    #drawer {
+      display: none;
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 460px;
+      max-width: 100vw;
+      height: 100vh;
+      background: #221c16;
+      border-left: 2px solid #8c6d46;
+      z-index: 2000;
+      box-shadow: -10px 0 30px rgba(0,0,0,0.85);
+      flex-direction: column;
+    }
+    #drawer.open { display: flex; }
+    .drawer-head {
+      background: #1a1511;
+      border-bottom: 1px solid #5a4732;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .drawer-head h3 { font-size: 0.98rem; color: #d4af37; }
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .wiki-link {
+      color: #e6be4a;
+      background: rgba(212, 175, 55, 0.12);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      border-radius: 3px;
+      padding: 0 4px;
+      font-weight: bold;
+      cursor: pointer;
+      display: inline;
+      font-size: inherit;
+    }
+    .wiki-link:hover {
+      background: rgba(212, 175, 55, 0.25);
       text-decoration: underline;
+    }
+    .wiki-link.ghost {
+      color: #b5a68e;
+      background: rgba(181, 166, 142, 0.08);
+      border-style: dashed;
+    }
+
+    .backlinks-box {
+      margin-top: 8px;
+      padding-top: 10px;
+      border-top: 1px solid #483929;
+    }
+    .backlinks-box h4 {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #cbb99b;
+      margin-bottom: 6px;
+    }
+    .backlink-chip {
+      display: inline-block;
+      margin: 2px 4px 2px 0;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: #2f261d;
+      border: 1px solid #6e583f;
+      color: #f0e6d2;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .backlink-chip:hover { border-color: #d4af37; color: #d4af37; }
+
+    /* Report Writer Form & [[Autocomplete]] */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      position: relative;
+    }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label { font-size: 0.74rem; color: #cbb99b; }
+    .form-field textarea { min-height: 110px; resize: vertical; line-height: 1.45; }
+
+    #autocomplete-menu {
+      display: none;
+      position: fixed;
+      background: #1b1612;
+      border: 1px solid #d4af37;
+      border-radius: 5px;
+      max-height: 190px;
+      overflow-y: auto;
+      z-index: 4000;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.85);
+      min-width: 220px;
+    }
+    #autocomplete-menu.open { display: block; }
+    .ac-item {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid #2e251c;
+    }
+    .ac-item:hover, .ac-item.selected {
+      background: #463726;
+      color: #d4af37;
+    }
+    .ac-tag { font-size: 0.68rem; color: #a8987e; }
+
+    /* Leaflet Popup Dark Theme */
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: #221c16;
+      color: #e8dec8;
+      border: 1px solid #8c6d46;
     }
   </style>
 </head>
@@ -322,128 +517,230 @@
 
 <div id="auth-gate">
   <form class="auth-box" onsubmit="unlockEditor(event)">
-    <h2>Editor Access Required</h2>
-    <p>Enter the intelligence ledger password to unlock map pin logging and Google Sheet editing links.</p>
-    <input id="editor-pass-input" type="password" placeholder="Editor password..." required autofocus />
-    <button type="submit" style="background:#8c2d19; border-color:#d4af37; justify-content:center; padding:7px;">Unlock Editor</button>
+    <h2>Classified Ledger Access</h2>
+    <p>Enter your clearance key to access the Bohemia intelligence map, dossiers, report writer, mind map, and review queue.</p>
+    <input id="editor-key-input" type="password" placeholder="Clearance key..." required autofocus />
+    <button type="submit" class="active" style="justify-content:center; padding:7px;">Enter Ledger</button>
   </form>
 </div>
 
 <header>
-  <div class="title-block">
-    <h1>Bohemia Crime &amp; Bandit Intelligence Map <span style="color:#ef4444; font-size:0.85rem;">[EDITOR]</span></h1>
-    <span class="hint">Click map to log incident &bull; Double-click dot to open Sheet row</span>
+  <div class="brand-row">
+    <div class="title-block">
+      <h1>Bohemia Intelligence Ledger <span style="color:#ef4444; font-size:0.78rem;">[CLASSIFIED]</span></h1>
+      <span class="hint">Click map to drop pin &bull; Or open Report Writer for any report</span>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Primary Views">
+      <button id="tab-map" class="nav-tab active" onclick="switchView('map')">Map</button>
+      <button id="tab-dossiers" class="nav-tab" onclick="switchView('dossiers')">Dossiers</button>
+      <button id="tab-mindmap" class="nav-tab" onclick="switchView('mindmap')">Mind Map</button>
+      <button id="tab-reference" class="nav-tab" onclick="switchView('reference')">Field Reference</button>
+      <button id="tab-queue" class="nav-tab" onclick="switchView('queue')">
+        Review Queue<span id="pending-badge" class="pending-pill">0</span>
+      </button>
+    </nav>
   </div>
 
   <div class="controls">
-    <button id="btn-Trosky" class="active" onclick="switchRegion('Trosky')">Trosky</button>
-    <button id="btn-Kuttenberg" onclick="switchRegion('Kuttenberg')">Kuttenberg</button>
-
-    <button id="btn-overlay" class="active" onclick="toggleOverlay()">Labels: ON</button>
-    <button id="btn-zones" onclick="toggleZones()">Zones: OFF</button>
-    <button id="btn-analytics" onclick="toggleAnalytics()">Analytics</button>
-
-    <select id="filter-timeframe" onchange="renderMarkers()" title="Filter by time period">
-      <option value="30D">Active (Last 30 Days)</option>
-      <option value="ALL">All Time</option>
-    </select>
-
-    <select id="filter-type" onchange="renderMarkers()" title="Filter by crime type"></select>
-
-    <select id="filter-confidence" onchange="renderMarkers()" title="Filter by confidence level">
-      <option value="ALL">All Confidence</option>
-      <option value="Confirmed / High">Confirmed / High</option>
-      <option value="Credible / Medium">Credible / Medium</option>
-      <option value="Unverified / Low">Unverified / Low</option>
-    </select>
-
-    <select id="filter-status" onchange="renderMarkers()" title="Filter by case status">
-      <option value="ALL">All Statuses</option>
-      <option value="Open / Unresolved">Open / Unresolved</option>
-      <option value="Under Investigation">Under Investigation</option>
-      <option value="Resolved / Neutralized">Resolved / Neutralized</option>
-      <option value="Cold / Archived">Cold / Archived</option>
-    </select>
-
-    <input id="search-box" type="text" placeholder="Search suspects, victims..." oninput="renderMarkers()" style="width: 155px;" />
-
-    <button onclick="resetFilters()" title="Reset all filters">Reset</button>
-    <button onclick="loadEvents()">Refresh</button>
-    <button id="btn-snapshot" onclick="takeSnapshot()">Snapshot</button>
-    <button onclick="changeEditorPassword()" title="Re-enter editor password">Key</button>
-    <a id="sheet-master-link" class="btn-link" href="#" target="_blank" rel="noopener" title="Open full Google Sheet">Sheet &rarr;</a>
+    <button class="gold-btn" onclick="openReportWriter()">+ Report Writer</button>
+    <button onclick="loadLedgerData()">Refresh</button>
+    <button onclick="resetClearanceKey()" title="Change clearance key">Key</button>
   </div>
 </header>
 
-<div id="map-container">
-  <div id="map"></div>
+<div id="workspace">
 
-  <div id="analytics-panel">
-    <div class="panel-header">
-      <h2 id="analytics-title">Intelligence Trends (Trosky)</h2>
-      <button onclick="toggleAnalytics()" style="padding:2px 7px;">Close</button>
+  <!-- 1. MAP VIEW -->
+  <section id="view-map" class="view-pane active">
+    <div style="background:#1c1713; border-bottom:1px solid #443627; padding:6px 14px; display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+      <button id="btn-Trosky" class="active" onclick="switchRegion('Trosky')">Trosky</button>
+      <button id="btn-Kuttenberg" onclick="switchRegion('Kuttenberg')">Kuttenberg</button>
+      <button id="btn-overlay" class="active" onclick="toggleOverlay()">Labels: ON</button>
+      <button id="btn-zones" onclick="toggleZones()">Zones: OFF</button>
+      <button id="btn-analytics" onclick="toggleAnalytics()">Analytics</button>
+
+      <select id="map-filter-timeframe" onchange="renderMapMarkers()">
+        <option value="30D">Active (Last 30 Days)</option>
+        <option value="ALL">All Time</option>
+      </select>
+      <select id="map-filter-type" onchange="renderMapMarkers()"></select>
+      <select id="map-filter-class" onchange="renderMapMarkers()">
+        <option value="ALL">All Clearances</option>
+        <option value="Unclassified">Unclassified</option>
+        <option value="Internal Use Only">Internal Use Only</option>
+        <option value="Confidential">Confidential</option>
+        <option value="Secret">Secret</option>
+        <option value="Top Secret">Top Secret</option>
+      </select>
+      <select id="map-filter-status" onchange="renderMapMarkers()">
+        <option value="ALL">All Statuses</option>
+        <option value="Active">Active</option>
+        <option value="Resolved">Resolved</option>
+        <option value="Compromised">Compromised</option>
+        <option value="Decommissioned">Decommissioned</option>
+      </select>
+      <input id="map-search" type="text" placeholder="Search title, suspects, [[links]]..." oninput="renderMapMarkers()" style="width:170px;" />
+      <button onclick="resetMapFilters()">Reset</button>
+      <button id="btn-snapshot" onclick="takeSnapshot()">Snapshot</button>
     </div>
 
-    <div class="kpi-row">
-      <div class="kpi-card">
-        <div class="kpi-val" id="kpi-total">0</div>
-        <div class="kpi-lbl">Filtered Pins</div>
+    <div id="map-wrap">
+      <div id="map"></div>
+
+      <div id="analytics-panel">
+        <div class="panel-header">
+          <h2 id="analytics-title">Intelligence Trends (Trosky)</h2>
+          <button onclick="toggleAnalytics()" style="padding:2px 7px;">Close</button>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi-card"><div class="kpi-val" id="kpi-total">0</div><div class="kpi-lbl">Mapped Pins</div></div>
+          <div class="kpi-card"><div class="kpi-val" id="kpi-active">0</div><div class="kpi-lbl">Active</div></div>
+          <div class="kpi-card"><div class="kpi-val" id="kpi-high">0</div><div class="kpi-lbl">Confirmed</div></div>
+        </div>
+        <div class="chart-box">
+          <h3>Incidents Over Time</h3>
+          <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+        </div>
+        <div class="chart-box" style="margin-bottom:0;">
+          <h3>Breakdown by Type (Click bar to filter)</h3>
+          <div class="chart-wrap" style="height:185px;"><canvas id="categoryChart"></canvas></div>
+        </div>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-val" id="kpi-open">0</div>
-        <div class="kpi-lbl">Open Cases</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-val" id="kpi-high">0</div>
-        <div class="kpi-lbl">High Conf.</div>
+
+      <div class="bottom-bar">
+        <div class="legend" id="legend-bar"></div>
+        <div id="map-status-count">Loading ledger...</div>
       </div>
     </div>
+  </section>
 
-    <div class="chart-box">
-      <h3>Incidents Over Time (Daily Trend)</h3>
-      <div class="chart-wrap">
-        <canvas id="trendChart"></canvas>
+  <!-- 2. DOSSIERS VIEW (All reports + unpinned notes + clickable [[links]]) -->
+  <section id="view-dossiers" class="view-pane scroll-view">
+    <div class="view-toolbar">
+      <h2>Dossiers &amp; Field Reports</h2>
+      <div class="filter-strip">
+        <select id="dos-location-filter" onchange="renderDossiers()">
+          <option value="ALL">Mapped &amp; Unpinned</option>
+          <option value="MAPPED">Map Pins Only</option>
+          <option value="UNPINNED">Unpinned Notes Only</option>
+        </select>
+        <select id="dos-class-filter" onchange="renderDossiers()">
+          <option value="ALL">All Clearances</option>
+          <option value="Unclassified">Unclassified</option>
+          <option value="Internal Use Only">Internal Use Only</option>
+          <option value="Confidential">Confidential</option>
+          <option value="Secret">Secret</option>
+          <option value="Top Secret">Top Secret</option>
+        </select>
+        <select id="dos-type-filter" onchange="renderDossiers()"></select>
+        <input id="dos-search" type="text" placeholder="Search dossiers..." oninput="renderDossiers()" style="width:180px;" />
+        <button class="gold-btn" onclick="openReportWriter()">+ New Dossier</button>
       </div>
     </div>
+    <div id="dossiers-list" class="dossier-grid"></div>
+  </section>
 
-    <div class="chart-box" style="margin-bottom:0;">
-      <h3>Breakdown by Crime &amp; Intel Type (Click bar to filter)</h3>
-      <div class="chart-wrap" style="height:190px;">
-        <canvas id="categoryChart"></canvas>
+  <!-- 3. MIND MAP VIEW (Connections across reports & concepts) -->
+  <section id="view-mindmap" class="view-pane">
+    <div class="view-toolbar" style="margin-bottom:0; padding:10px 16px; background:#1c1713;">
+      <h2>Connectivity Mind Map</h2>
+      <div class="filter-strip">
+        <select id="mm-time" onchange="renderMindMap()">
+          <option value="ALL">All Time</option>
+          <option value="30D">Last 30 Days</option>
+          <option value="7D">Last 7 Days</option>
+        </select>
+        <select id="mm-hops" onchange="renderMindMap()" title="Connection depth from selected node">
+          <option value="ALL">Full Network</option>
+          <option value="1">1-Hop Neighbors</option>
+          <option value="2">2-Hop Neighbors</option>
+        </select>
+        <select id="mm-class" onchange="renderMindMap()">
+          <option value="ALL">All Clearances</option>
+          <option value="Unclassified">Unclassified</option>
+          <option value="Internal Use Only">Internal Use Only</option>
+          <option value="Confidential">Confidential</option>
+          <option value="Secret">Secret</option>
+          <option value="Top Secret">Top Secret</option>
+        </select>
+        <label style="font-size:0.78rem; color:#cbb99b; display:inline-flex; align-items:center; gap:4px;">
+          <input id="mm-show-ghosts" type="checkbox" checked onchange="renderMindMap()" /> Concept / Unwritten Nodes
+        </label>
+        <button onclick="clearMindMapFocus()">Clear Focus</button>
       </div>
     </div>
-  </div>
+    <div id="mindmap-layout">
+      <svg id="mindmap-canvas"></svg>
+    </div>
+  </section>
 
-  <div class="bottom-bar">
-    <div class="legend" id="legend-bar"></div>
-    <div id="status-count">Loading incidents...</div>
-  </div>
+  <!-- 4. FIELD REFERENCE VIEW -->
+  <section id="view-reference" class="view-pane scroll-view">
+    <div class="view-toolbar">
+      <h2>Field Reference — Factions, Classification &amp; Notes</h2>
+      <div class="filter-strip">
+        <select id="ref-topic-filter" onchange="renderReference()">
+          <option value="ALL">All Topics</option>
+          <option value="Factions">Factions</option>
+          <option value="Classification">Classification</option>
+          <option value="Procedures">Procedures</option>
+        </select>
+      </div>
+    </div>
+    <div class="ref-layout">
+      <div id="ref-index" class="ref-index"></div>
+      <div id="ref-reader" class="ref-reader">
+        <p style="color:#b5a68e;">Select a reference entry on the left to read.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. REVIEW QUEUE VIEW (Informant submissions awaiting approval) -->
+  <section id="view-queue" class="view-pane scroll-view">
+    <div class="view-toolbar">
+      <h2>Pending Review Backlog</h2>
+      <span style="font-size:0.8rem; color:#cbb99b;">Inspect, adjust classification if needed, and approve or reject informant submissions.</span>
+    </div>
+    <div id="queue-list" class="dossier-grid"></div>
+  </section>
+
 </div>
+
+<!-- SLIDE-OVER DRAWER (Reads Dossiers with [[links]] & Backlinks, or runs Report Writer) -->
+<aside id="drawer">
+  <div class="drawer-head">
+    <h3 id="drawer-title">Dossier</h3>
+    <button onclick="closeDrawer()">Close</button>
+  </div>
+  <div id="drawer-body" class="drawer-body"></div>
+</aside>
+
+<!-- FLOATING [[HYPERLINK]] AUTOCOMPLETE MENU -->
+<div id="autocomplete-menu"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzb_pAiXgOyLbepubCv9pSYRijZ7mV89AnVRcKOT7lan_uLgWhvIK8mGvGxeIwR_5Ak/exec";
-  const SHEET_ID = "1m5_-9iArdCEZac6B3t226R5Jql7VBULzSFAdrDquViw";
-  const SHEET_GID = "0";
+  const TIER = "classified";
 
-  let editorPassword = sessionStorage.getItem("kcd2_editor_pw") || "";
-  if (editorPassword) {
-    document.getElementById("auth-gate").classList.add("unlocked");
-  }
+  let clearanceKey = sessionStorage.getItem("kcd2_classified_key") || "";
+  if (clearanceKey) document.getElementById("auth-gate").classList.add("unlocked");
 
   function unlockEditor(e) {
     e.preventDefault();
-    const val = document.getElementById("editor-pass-input").value.trim();
+    const val = document.getElementById("editor-key-input").value.trim();
     if (!val) return;
-    editorPassword = val;
-    sessionStorage.setItem("kcd2_editor_pw", val);
+    clearanceKey = val;
+    sessionStorage.setItem("kcd2_classified_key", val);
     document.getElementById("auth-gate").classList.add("unlocked");
+    loadLedgerData();
   }
 
-  function changeEditorPassword() {
-    sessionStorage.removeItem("kcd2_editor_pw");
-    editorPassword = "";
-    document.getElementById("editor-pass-input").value = "";
+  function resetClearanceKey() {
+    sessionStorage.removeItem("kcd2_classified_key");
+    clearanceKey = "";
+    document.getElementById("editor-key-input").value = "";
     document.getElementById("auth-gate").classList.remove("unlocked");
   }
 
@@ -466,117 +763,509 @@
 
   const CRIME_GROUPS = [
     {
-      label: "Violent & Tactical Attacks",
-      color: "#dc2626",
+      label: "Violent & Tactical",
       items: [
-        { name: "Ambush",           color: "#e11d48", symbol: "swords" },
-        { name: "Raid",             color: "#dc2626", symbol: "flame" },
-        { name: "Assault / Murder", color: "#991b1b", symbol: "skull" },
-        { name: "Kidnapping",       color: "#be123c", symbol: "shackle" }
+        { name: "Ambush",     color: "#e11d48", symbol: "swords" },
+        { name: "Assault",    color: "#991b1b", symbol: "skull" },
+        { name: "Kidnapping", color: "#be123c", symbol: "shackle" },
+        { name: "Raid",       color: "#dc2626", symbol: "flame" },
+        { name: "Sabotage",   color: "#ef4444", symbol: "flame" }
       ]
     },
     {
-      label: "Theft & Property",
-      color: "#d97706",
+      label: "Property & Contraband",
       items: [
-        { name: "Robbery",          color: "#d97706", symbol: "pouch" },
-        { name: "Theft / Burglary", color: "#ca8a04", symbol: "key" }
+        { name: "Arson",     color: "#f97316", symbol: "flame" },
+        { name: "Burglary",  color: "#ca8a04", symbol: "key" },
+        { name: "Extortion", color: "#a21caf", symbol: "coin" },
+        { name: "Robbery",   color: "#d97706", symbol: "pouch" },
+        { name: "Smuggling", color: "#0d9488", symbol: "crate" }
       ]
     },
     {
-      label: "Coercion & Illicit",
-      color: "#a21caf",
+      label: "Intelligence & Infrastructure",
       items: [
-        { name: "Extortion / Threats", color: "#a21caf", symbol: "coin" },
-        { name: "Arson / Sabotage",    color: "#ef4444", symbol: "flame" },
-        { name: "Smuggling",           color: "#0d9488", symbol: "crate" }
-      ]
-    },
-    {
-      label: "Intelligence & POIs",
-      color: "#2563eb",
-      items: [
-        { name: "Hideout / Stash",   color: "#2563eb", symbol: "camp" },
-        { name: "Sighting / Patrol", color: "#65a30d", symbol: "eye" },
-        { name: "Other",             color: "#71717a", symbol: "pin" }
+        { name: "Dead Drop",    color: "#2563eb", symbol: "camp" },
+        { name: "Safehouse",    color: "#1d4ed8", symbol: "camp" },
+        { name: "Sighting",     color: "#65a30d", symbol: "eye" },
+        { name: "Surveillance", color: "#4d7c0f", symbol: "eye" },
+        { name: "Other",        color: "#71717a", symbol: "pin" }
       ]
     }
   ];
 
   const TYPE_LOOKUP = {};
-  CRIME_GROUPS.forEach(group => {
-    group.items.forEach(item => {
-      TYPE_LOOKUP[item.name] = { color: item.color, symbol: item.symbol, group: group.label };
-    });
-  });
+  CRIME_GROUPS.forEach(g => g.items.forEach(it => {
+    TYPE_LOOKUP[it.name] = { color: it.color, symbol: it.symbol, group: g.label };
+  }));
 
+  let reportsData = [];
+  let edgesData = [];
+  let referenceData = [];
   let currentRegion = "Trosky";
   let overlayVisible = true;
   let zonesVisible = false;
-  let allEvents = [];
-  let lastFilteredEvents = [];
-  let baseLayer = null;
-  let overlayLayer = null;
-  let zonesLayer = null;
-  let trendChartInstance = null;
-  let categoryChartInstance = null;
+  let baseLayer = null, overlayLayer = null, zonesLayer = null;
+  let trendChartInstance = null, categoryChartInstance = null;
+  let focusedNodeId = null;
+  let selectedRefId = null;
   const markersLayer = L.layerGroup();
 
   const map = L.map("map", {
     crs: L.CRS.Simple,
     minZoom: -3,
     maxZoom: 2,
-    zoomSnap: 0.25,
-    doubleClickZoom: false
+    zoomSnap: 0.25
   });
   markersLayer.addTo(map);
 
-  document.getElementById("sheet-master-link").href =
-    `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${SHEET_GID}`;
+  // =========================================================
+  // VIEW & DRAWER NAVIGATION
+  // =========================================================
 
-  function buildGroupedOptionsHtml(includeAllOption) {
-    let html = includeAllOption ? `<option value="ALL">All Crime &amp; Intel Types</option>` : "";
-    html += CRIME_GROUPS.map(g => {
-      const opts = g.items.map(it => `<option value="${it.name}">${it.name}</option>`).join("");
+  function switchView(viewName) {
+    document.querySelectorAll(".view-pane").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
+    document.getElementById(`view-${viewName}`).classList.add("active");
+    document.getElementById(`tab-${viewName}`).classList.add("active");
+
+    if (viewName === "map") {
+      setTimeout(() => map.invalidateSize(), 50);
+      renderMapMarkers();
+    } else if (viewName === "dossiers") {
+      renderDossiers();
+    } else if (viewName === "mindmap") {
+      renderMindMap();
+    } else if (viewName === "reference") {
+      renderReference();
+    } else if (viewName === "queue") {
+      renderReviewQueue();
+    }
+  }
+
+  function openDrawer(title, html) {
+    document.getElementById("drawer-title").textContent = title;
+    document.getElementById("drawer-body").innerHTML = html;
+    document.getElementById("drawer").classList.add("open");
+  }
+
+  function closeDrawer() {
+    hideAutocomplete();
+    document.getElementById("drawer").classList.remove("open");
+  }
+
+  // =========================================================
+  // NORMALIZATION, [[LINKS]] & BACKLINKS
+  // =========================================================
+
+  function normalizeKey(text) {
+    if (!text) return "";
+    let s = String(text).toLowerCase().trim().replace(/\s+/g, " ");
+    if (s.length > 4 && s.endsWith("ies")) s = s.slice(0, -3) + "y";
+    else if (s.length > 3 && s.endsWith("es") && !s.endsWith("ses")) s = s.slice(0, -2);
+    else if (s.length > 3 && s.endsWith("s") && !s.endsWith("ss")) s = s.slice(0, -1);
+    return s;
+  }
+
+  function getApprovedReports() {
+    return reportsData.filter(r => r.review_status === "Approved");
+  }
+
+  function findReportByRef(refIdOrTitle) {
+    const approved = getApprovedReports();
+    const exactId = approved.find(r => String(r.id).toLowerCase() === String(refIdOrTitle).toLowerCase());
+    if (exactId) return exactId;
+    const norm = normalizeKey(refIdOrTitle);
+    return approved.find(r => normalizeKey(r.title) === norm) || null;
+  }
+
+  function renderLinkedTextHtml(text) {
+    if (!text) return "";
+    const escaped = String(text)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+
+    return escaped.replace(/\[\[([^\]]+)\]\]/g, (_, rawInner) => {
+      const label = rawInner.trim();
+      const target = findReportByRef(label);
+      if (target) {
+        return `<button type="button" class="wiki-link" onclick="openDossierById('${escapeAttr(target.id)}')">${label}</button>`;
+      }
+      return `<button type="button" class="wiki-link ghost" title="Concept / Unwritten Dossier" onclick="focusMindMapOnConcept('${escapeAttr(label)}')">${label}</button>`;
+    });
+  }
+
+  function getBacklinksForReport(report) {
+    const targetKey = normalizeKey(report.title);
+    const targetId = String(report.id).toLowerCase();
+    return getApprovedReports().filter(other => {
+      if (other.id === report.id) return false;
+      const combined = [other.description, other.involved, other.suspects].join(" ");
+      const matches = [...combined.matchAll(/\[\[([^\]]+)\]\]/g)];
+      return matches.some(m => {
+        const inner = m[1].trim().toLowerCase();
+        return inner === targetId || normalizeKey(inner) === targetKey;
+      });
+    });
+  }
+
+  function openDossierById(id, editMode = false) {
+    const r = reportsData.find(item => String(item.id) === String(id));
+    if (!r) return;
+
+    const backlinks = getBacklinksForReport(r);
+    const hasCoords = r.y !== "" && r.y !== null && r.x !== "" && r.x !== null && !isNaN(Number(r.y)) && !isNaN(Number(r.x));
+
+    const locateBtn = hasCoords
+      ? `<button onclick="jumpToMapPin('${escapeAttr(r.region || "Trosky")}', ${Number(r.y)}, ${Number(r.x)}, '${escapeAttr(r.id)}')">Locate on Map</button>`
+      : `<span style="font-size:0.76rem; color:#a8987e;">No map pin (Unpinned Dossier)</span>`;
+
+    const backlinksHtml = backlinks.length
+      ? backlinks.map(b => `<span class="backlink-chip" onclick="openDossierById('${escapeAttr(b.id)}')">${escapeHtml(b.title)} (${escapeHtml(b.id)})</span>`).join("")
+      : `<span style="font-size:0.78rem; color:#9c8c74;">No other dossiers link to this entry yet.</span>`;
+
+    const html = `
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <span class="badge ${classBadgeCss(r.classification)}">${escapeHtml(r.classification || "Confidential")}</span>
+        <span class="badge" style="background:#322920; border:1px solid #6e583f;">${escapeHtml(r.type || "Other")}</span>
+        <span class="badge" style="background:#2b241d; border:1px solid #554433;">${escapeHtml(r.status || "Active")}</span>
+        <span style="margin-left:auto; font-size:0.78rem; color:#cbb99b;">${escapeHtml(r.id)}</span>
+      </div>
+
+      <h2 style="font-size:1.18rem; color:#f4ead3; line-height:1.3;">${escapeHtml(r.title || "Untitled")}</h2>
+
+      <div style="font-size:0.8rem; color:#cbb99b; line-height:1.5; border-top:1px solid #3f3326; border-bottom:1px solid #3f3326; padding:8px 0;">
+        <strong>Region:</strong> ${escapeHtml(r.region || "Unassigned")} &bull;
+        <strong>Date:</strong> ${escapeHtml(r.datetime || "N/A")} (${escapeHtml(r.time_of_day || "N/A")})<br/>
+        <strong>Confidence:</strong> ${escapeHtml(r.confidence || "Unverified")}<br/>
+        <strong>Suspects:</strong> ${renderLinkedTextHtml(r.suspects || "None recorded")}<br/>
+        <strong>Involved:</strong> ${renderLinkedTextHtml(r.involved || "None recorded")}
+        ${r.source_handle ? `<br/><strong>Handle:</strong> ${escapeHtml(r.source_handle)}` : ""}
+      </div>
+
+      <div style="font-size:0.9rem; line-height:1.55; color:#efe4ce;">
+        ${renderLinkedTextHtml(r.description || "")}
+      </div>
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
+        ${locateBtn}
+        <button onclick="focusMindMapOnNode('${escapeAttr(r.id)}')">View in Mind Map</button>
+        <button onclick="openReportWriter(${JSON.stringify(r).replace(/"/g, "&quot;")})">Edit Dossier</button>
+      </div>
+
+      <div class="backlinks-box">
+        <h4>Mentioned In (Backlinks)</h4>
+        <div>${backlinksHtml}</div>
+      </div>
+    `;
+    openDrawer(`${r.id} — Dossier`, html);
+  }
+
+  function jumpToMapPin(region, y, x, id) {
+    closeDrawer();
+    switchView("map");
+    if (region && MAPS[region] && region !== currentRegion) {
+      switchRegion(region);
+    }
+    map.setView([y, x], Math.max(map.getZoom(), -0.5));
+    renderMapMarkers();
+  }
+
+  // =========================================================
+  // REPORT WRITER (Map Pin OR Standalone Unpinned Dossier)
+  // =========================================================
+
+  function openReportWriter(preset = {}) {
+    const isEdit = Boolean(preset && preset.id);
+    const defaultRegion = preset.region || currentRegion || "Trosky";
+    const yVal = preset.y !== undefined && preset.y !== null ? preset.y : "";
+    const xVal = preset.x !== undefined && preset.x !== null ? preset.x : "";
+
+    const html = `
+      <form id="report-writer-form" onsubmit="saveReportForm(event, '${escapeAttr(preset.id || "")}')" style="display:flex; flex-direction:column; gap:8px;">
+        <div style="font-size:0.78rem; color:#cbb99b; background:#1b1612; padding:7px 9px; border-radius:4px; border:1px solid #443627;">
+          Leave <strong>Y</strong> and <strong>X</strong> blank for reports without a map pin. Type <code>[[</code> inside the report text to link another dossier or concept.
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>Report Title</label>
+            <input id="rw-title" value="${escapeAttr(preset.title || "")}" placeholder="e.g., Nighthawks or Millrace Dead Drop" required />
+          </div>
+
+          <div class="form-field">
+            <label>Type</label>
+            <select id="rw-type">${buildTypeOptions(preset.type || "Other")}</select>
+          </div>
+
+          <div class="form-field">
+            <label>Classification</label>
+            <select id="rw-class">
+              ${["Unclassified", "Internal Use Only", "Confidential", "Secret", "Top Secret"].map(c =>
+                `<option value="${c}" ${(preset.classification || "Confidential") === c ? "selected" : ""}>${c}</option>`
+              ).join("")}
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label>Region</label>
+            <select id="rw-region">
+              <option value="Trosky" ${defaultRegion === "Trosky" ? "selected" : ""}>Trosky</option>
+              <option value="Kuttenberg" ${defaultRegion === "Kuttenberg" ? "selected" : ""}>Kuttenberg</option>
+              <option value="" ${defaultRegion === "" ? "selected" : ""}>General / Unassigned</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label>Date</label>
+            <input id="rw-datetime" type="date" value="${escapeAttr((preset.datetime || new Date().toISOString().slice(0, 10)).slice(0, 10))}" />
+          </div>
+
+          <div class="form-field">
+            <label>Y Coordinate (Optional)</label>
+            <input id="rw-y" type="number" value="${escapeAttr(yVal)}" placeholder="Blank if unpinned" />
+          </div>
+
+          <div class="form-field">
+            <label>X Coordinate (Optional)</label>
+            <input id="rw-x" type="number" value="${escapeAttr(xVal)}" placeholder="Blank if unpinned" />
+          </div>
+
+          <div class="form-field">
+            <label>Time of Day</label>
+            <select id="rw-tod">
+              ${["", "Dawn", "Day", "Dusk", "Night"].map(t =>
+                `<option value="${t}" ${(preset.time_of_day || "") === t ? "selected" : ""}>${t || "Unspecified"}</option>`
+              ).join("")}
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label>Confidence</label>
+            <select id="rw-conf">
+              ${["Confirmed", "Credible", "Unverified", "Rumor"].map(cf =>
+                `<option value="${cf}" ${(preset.confidence || "Credible") === cf ? "selected" : ""}>${cf}</option>`
+              ).join("")}
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label>Status</label>
+            <select id="rw-status">
+              ${["Active", "Resolved", "Compromised", "Decommissioned"].map(st =>
+                `<option value="${st}" ${(preset.status || "Active") === st ? "selected" : ""}>${st}</option>`
+              ).join("")}
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label>Handle</label>
+            <input id="rw-handle" value="${escapeAttr(preset.source_handle || "")}" placeholder="Codename or leave blank" />
+          </div>
+
+          <div class="form-field full">
+            <label>Suspects</label>
+            <input id="rw-suspects" value="${escapeAttr(preset.suspects || "")}" placeholder="Named individuals, gear, or [[links]]" />
+          </div>
+
+          <div class="form-field full">
+            <label>Involved</label>
+            <input id="rw-involved" value="${escapeAttr(preset.involved || "")}" placeholder="Factions, witnesses, or [[links]]" />
+          </div>
+
+          <div class="form-field full">
+            <label>Report Notes (type [[ to link dossiers)</label>
+            <textarea id="rw-desc" oninput="handleWikiAutocomplete(this)" onkeydown="handleAutocompleteKey(event, this)" placeholder="Write findings here. Type [[ to link reports or concepts...">${escapeHtml(preset.description || "")}</textarea>
+          </div>
+        </div>
+
+        <button type="submit" id="rw-submit" class="active" style="justify-content:center; padding:8px;">
+          ${isEdit ? "Save Changes" : "Publish Report"}
+        </button>
+      </form>
+    `;
+    openDrawer(isEdit ? `Edit ${preset.id}` : "Report Writer", html);
+  }
+
+  async function saveReportForm(e, existingId) {
+    e.preventDefault();
+    const btn = document.getElementById("rw-submit");
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+
+    const yRaw = document.getElementById("rw-y").value.trim();
+    const xRaw = document.getElementById("rw-x").value.trim();
+
+    const data = {
+      id: existingId || undefined,
+      region: document.getElementById("rw-region").value,
+      y: yRaw === "" ? "" : Number(yRaw),
+      x: xRaw === "" ? "" : Number(xRaw),
+      type: document.getElementById("rw-type").value,
+      title: document.getElementById("rw-title").value.trim(),
+      datetime: document.getElementById("rw-datetime").value,
+      time_of_day: document.getElementById("rw-tod").value,
+      suspects: document.getElementById("rw-suspects").value.trim(),
+      involved: document.getElementById("rw-involved").value.trim(),
+      confidence: document.getElementById("rw-conf").value,
+      status: document.getElementById("rw-status").value,
+      description: document.getElementById("rw-desc").value,
+      classification: document.getElementById("rw-class").value,
+      review_status: "Approved",
+      source_handle: document.getElementById("rw-handle").value.trim()
+    };
+
+    try {
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tier: TIER,
+          key: clearanceKey,
+          action: existingId ? "update" : "create",
+          data: data
+        })
+      });
+      closeDrawer();
+      setTimeout(loadLedgerData, 1000);
+    } catch (err) {
+      alert("Unable to save report. Verify your clearance key and script URL.");
+      btn.disabled = false;
+      btn.textContent = existingId ? "Save Changes" : "Publish Report";
+    }
+  }
+
+  // =========================================================
+  // [[AUTOCOMPLETE]] INSIDE REPORT WRITER
+  // =========================================================
+
+  let acMatches = [];
+  let acSelectedIndex = 0;
+
+  function handleWikiAutocomplete(textarea) {
+    const pos = textarea.selectionStart;
+    const textBefore = textarea.value.slice(0, pos);
+    const match = textBefore.match(/\[\[([^\[\]]*)$/);
+
+    if (!match) {
+      hideAutocomplete();
+      return;
+    }
+
+    const query = match[1].toLowerCase().trim();
+    const candidates = [];
+    const seenKeys = new Set();
+
+    getApprovedReports().forEach(r => {
+      if (!r.title) return;
+      const k = normalizeKey(r.title);
+      if (!seenKeys.has(k)) {
+        seenKeys.add(k);
+        candidates.push({ label: r.title, kind: r.id });
+      }
+    });
+
+    edgesData.forEach(ed => {
+      if (!ed.target_title) return;
+      const k = normalizeKey(ed.target_title);
+      if (!seenKeys.has(k)) {
+        seenKeys.add(k);
+        candidates.push({ label: ed.target_title, kind: ed.is_ghost ? "Concept" : "Dossier" });
+      }
+    });
+
+    acMatches = candidates
+      .filter(c => !query || c.label.toLowerCase().includes(query))
+      .slice(0, 8);
+
+    if (!acMatches.length) {
+      hideAutocomplete();
+      return;
+    }
+
+    acSelectedIndex = 0;
+    const menu = document.getElementById("autocomplete-menu");
+    const rect = textarea.getBoundingClientRect();
+    menu.style.left = `${Math.min(rect.left, window.innerWidth - 240)}px`;
+    menu.style.top = `${Math.min(rect.bottom + 4, window.innerHeight - 200)}px`;
+    menu.innerHTML = acMatches.map((m, idx) => `
+      <div class="ac-item ${idx === 0 ? "selected" : ""}" onmousedown="insertAutocomplete('${escapeAttr(m.label)}')">
+        <span>${escapeHtml(m.label)}</span>
+        <span class="ac-tag">${escapeHtml(m.kind)}</span>
+      </div>
+    `).join("");
+    menu.classList.add("open");
+  }
+
+  function handleAutocompleteKey(e, textarea) {
+    const menu = document.getElementById("autocomplete-menu");
+    if (!menu.classList.contains("open") || !acMatches.length) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      acSelectedIndex = (acSelectedIndex + 1) % acMatches.length;
+      highlightAcItem();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      acSelectedIndex = (acSelectedIndex - 1 + acMatches.length) % acMatches.length;
+      highlightAcItem();
+    } else if (e.key === "Enter" || e.key === "Tab") {
+      e.preventDefault();
+      insertAutocomplete(acMatches[acSelectedIndex].label);
+    } else if (e.key === "Escape") {
+      hideAutocomplete();
+    }
+  }
+
+  function highlightAcItem() {
+    document.querySelectorAll("#autocomplete-menu .ac-item").forEach((el, idx) => {
+      el.classList.toggle("selected", idx === acSelectedIndex);
+    });
+  }
+
+  function insertAutocomplete(label) {
+    const textarea = document.getElementById("rw-desc");
+    if (!textarea) return;
+    const pos = textarea.selectionStart;
+    const before = textarea.value.slice(0, pos);
+    const after = textarea.value.slice(pos);
+    const updatedBefore = before.replace(/\[\[([^\[\]]*)$/, `[[${label}]]`);
+    textarea.value = updatedBefore + after;
+    const newCaret = updatedBefore.length;
+    textarea.focus();
+    textarea.setSelectionRange(newCaret, newCaret);
+    hideAutocomplete();
+  }
+
+  function hideAutocomplete() {
+    document.getElementById("autocomplete-menu").classList.remove("open");
+    acMatches = [];
+  }
+
+  // =========================================================
+  // MAP RENDERING & CLICK-TO-PIN
+  // =========================================================
+
+  function buildTypeOptions(selectedVal) {
+    return CRIME_GROUPS.map(g => {
+      const opts = g.items.map(it =>
+        `<option value="${it.name}" ${it.name === selectedVal ? "selected" : ""}>${it.name}</option>`
+      ).join("");
       return `<optgroup label="${g.label}">${opts}</optgroup>`;
     }).join("");
-    return html;
   }
 
   function getTypeMeta(type) {
     return TYPE_LOOKUP[type] || { color: "#71717a", symbol: "pin" };
   }
 
-  function getSymbolSvg(symbolName) {
-    const icons = {
-      pouch:   `<path d="M9 6h6l2 4v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9l2-4zm1-3h4v2h-4V3z" fill="#fff"/>`,
-      key:     `<circle cx="9" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><path d="M13 12h8m-4 0v3m3-3v3" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`,
-      flame:   `<path d="M12 3c2.5 3.5 5 5.5 5 9.5a5 5 0 0 1-10 0c0-2.5 1.2-4.5 2.5-6-.2 2 .8 3.2 2 3.2-.5-2.5.5-5 3-6.7z" fill="#fff"/>`,
-      swords:  `<path d="M5 5l14 14M19 5L5 19" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`,
-      skull:   `<circle cx="12" cy="10" r="6" fill="#fff"/><rect x="9" y="15" width="6" height="5" fill="#fff"/><circle cx="10" cy="10" r="1.5" fill="#171411"/><circle cx="14" cy="10" r="1.5" fill="#171411"/>`,
-      shackle: `<circle cx="9" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="15" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/>`,
-      coin:    `<circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 8v8M10 10h4" stroke="#fff" stroke-width="1.8"/>`,
-      crate:   `<rect x="5" y="6" width="14" height="12" fill="none" stroke="#fff" stroke-width="2"/><path d="M5 12h14M12 6v12" stroke="#fff" stroke-width="1.5"/>`,
-      camp:    `<polygon points="12,5 4,19 20,19" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 13v6" stroke="#fff" stroke-width="2"/>`,
-      eye:     `<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="#fff"/>`,
-      pin:     `<circle cx="12" cy="12" r="5" fill="#fff"/>`
-    };
-    const body = icons[symbolName] || icons.pin;
-    return `<svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
-  }
-
   function getCrimeDotIcon(type) {
     const meta = getTypeMeta(type);
     return L.divIcon({
       className: "crime-dot-icon",
-      html: `<div style="
-        width: 16px;
-        height: 16px;
-        border-radius: 50%;
-        background: ${meta.color};
-        border: 2px solid #f5efe2;
-        box-shadow: 0 0 0 2px #14110e, 0 2px 5px rgba(0,0,0,0.75);
-      "></div>`,
+      html: `<div style="width:16px; height:16px; border-radius:50%; background:${meta.color}; border:2px solid #f5efe2; box-shadow:0 0 0 2px #14110e, 0 2px 5px rgba(0,0,0,0.75);"></div>`,
       iconSize: [16, 16],
       iconAnchor: [8, 8],
       popupAnchor: [0, -10]
@@ -584,15 +1273,14 @@
   }
 
   function renderLegend() {
-    const legendEl = document.getElementById("legend-bar");
     const groups = [
       { label: "Violent / Tactical", color: "#dc2626" },
-      { label: "Theft / Property", color: "#d97706" },
-      { label: "Coercion / Illicit", color: "#a21caf" },
-      { label: "Hideout / Stash", color: "#2563eb" },
-      { label: "Sighting / Patrol", color: "#65a30d" }
+      { label: "Property / Contraband", color: "#d97706" },
+      { label: "Dead Drop / Safehouse", color: "#2563eb" },
+      { label: "Sighting / Surveillance", color: "#65a30d" },
+      { label: "Other", color: "#71717a" }
     ];
-    legendEl.innerHTML = groups
+    document.getElementById("legend-bar").innerHTML = groups
       .map(g => `<span class="legend-item"><span class="legend-dot" style="background:${g.color}"></span>${g.label}</span>`)
       .join("");
   }
@@ -600,38 +1288,23 @@
   function syncRasterLayers() {
     const cfg = MAPS[currentRegion];
     const bounds = [[0, 0], [cfg.height, cfg.width]];
-
-    if (zonesLayer) {
-      map.removeLayer(zonesLayer);
-      zonesLayer = null;
-    }
-    if (overlayLayer) {
-      map.removeLayer(overlayLayer);
-      overlayLayer = null;
-    }
-
-    if (zonesVisible && cfg.zones) {
-      zonesLayer = L.imageOverlay(cfg.zones, bounds, { opacity: 0.72 }).addTo(map);
-    }
-    if (overlayVisible && cfg.overlay) {
-      overlayLayer = L.imageOverlay(cfg.overlay, bounds).addTo(map);
-    }
+    if (zonesLayer) { map.removeLayer(zonesLayer); zonesLayer = null; }
+    if (overlayLayer) { map.removeLayer(overlayLayer); overlayLayer = null; }
+    if (zonesVisible && cfg.zones) zonesLayer = L.imageOverlay(cfg.zones, bounds, { opacity: 0.72 }).addTo(map);
+    if (overlayVisible && cfg.overlay) overlayLayer = L.imageOverlay(cfg.overlay, bounds).addTo(map);
   }
 
   function switchRegion(region) {
     currentRegion = region;
     document.getElementById("btn-Trosky").classList.toggle("active", region === "Trosky");
     document.getElementById("btn-Kuttenberg").classList.toggle("active", region === "Kuttenberg");
-
     const cfg = MAPS[region];
     const bounds = [[0, 0], [cfg.height, cfg.width]];
-
     if (baseLayer) map.removeLayer(baseLayer);
     baseLayer = L.imageOverlay(cfg.image, bounds).addTo(map);
-
     syncRasterLayers();
     map.fitBounds(bounds);
-    renderMarkers();
+    renderMapMarkers();
   }
 
   function toggleOverlay() {
@@ -655,122 +1328,96 @@
     const btn = document.getElementById("btn-analytics");
     const isOpen = panel.classList.toggle("open");
     btn.classList.toggle("active", isOpen);
-    if (isOpen) {
-      updateAnalyticsPanel(lastFilteredEvents);
-    }
+    if (isOpen) updateAnalyticsPanel(lastMapEvents);
   }
 
-  function resetFilters() {
-    document.getElementById("filter-timeframe").value = "30D";
-    document.getElementById("filter-type").value = "ALL";
-    document.getElementById("filter-confidence").value = "ALL";
-    document.getElementById("filter-status").value = "ALL";
-    document.getElementById("search-box").value = "";
-    renderMarkers();
-  }
-
-  function populateMonthOptions() {
-    const select = document.getElementById("filter-timeframe");
-    const previousValue = select.value;
-
-    const monthsSet = new Set();
-    allEvents.forEach(ev => {
-      if (!ev.datetime) return;
-      const d = new Date(ev.datetime);
-      if (!isNaN(d.getTime())) {
-        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-        monthsSet.add(ym);
-      }
-    });
-
-    const sortedMonths = Array.from(monthsSet).sort().reverse();
-
-    select.innerHTML = `
-      <option value="30D">Active (Last 30 Days)</option>
-      <option value="ALL">All Time</option>
-    ` + sortedMonths.map(ym => {
-      const [year, month] = ym.split("-");
-      const label = new Date(Number(year), Number(month) - 1, 1)
-        .toLocaleString("en-US", { month: "long", year: "numeric" });
-      return `<option value="MONTH:${ym}">Archive: ${label}</option>`;
-    }).join("");
-
-    if (Array.from(select.options).some(opt => opt.value === previousValue)) {
-      select.value = previousValue;
-    }
+  function resetMapFilters() {
+    document.getElementById("map-filter-timeframe").value = "30D";
+    document.getElementById("map-filter-type").value = "ALL";
+    document.getElementById("map-filter-class").value = "ALL";
+    document.getElementById("map-filter-status").value = "ALL";
+    document.getElementById("map-search").value = "";
+    renderMapMarkers();
   }
 
   function matchesTimeframe(ev, mode) {
+    if (ev.type === "Dead Drop" || ev.type === "Safehouse") return true;
     if (mode === "ALL") return true;
-    if (!ev.datetime) return mode === "30D";
-
-    const evDate = new Date(ev.datetime);
-    if (isNaN(evDate.getTime())) return mode === "30D";
-
-    if (mode === "30D") {
-      const thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
-      return evDate.getTime() >= thirtyDaysAgo;
-    }
-
-    if (mode.startsWith("MONTH:")) {
-      const targetYm = mode.replace("MONTH:", "");
-      const evYm = `${evDate.getFullYear()}-${String(evDate.getMonth() + 1).padStart(2, "0")}`;
-      return evYm === targetYm;
-    }
-
-    return true;
+    if (!ev.datetime) return true;
+    const d = new Date(ev.datetime);
+    if (isNaN(d.getTime())) return true;
+    const days = mode === "7D" ? 7 : 30;
+    return d.getTime() >= Date.now() - (days * 24 * 60 * 60 * 1000);
   }
 
-  function getSheetRowUrl(rowNum) {
-    if (!rowNum || !SHEET_ID) return "";
-    return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${SHEET_GID}&range=A${rowNum}:N${rowNum}`;
-  }
+  let lastMapEvents = [];
 
-  function getConfidenceBadge(conf) {
-    const val = (conf || "").toLowerCase();
-    if (val.includes("high") || val.includes("confirmed")) {
-      return `<span class="badge conf-high">${conf}</span>`;
-    }
-    if (val.includes("low") || val.includes("unverified")) {
-      return `<span class="badge conf-low">${conf}</span>`;
-    }
-    return `<span class="badge conf-med">${conf || "Credible / Medium"}</span>`;
-  }
+  function renderMapMarkers() {
+    markersLayer.clearLayers();
+    const tf = document.getElementById("map-filter-timeframe").value;
+    const tp = document.getElementById("map-filter-type").value;
+    const cl = document.getElementById("map-filter-class").value;
+    const st = document.getElementById("map-filter-status").value;
+    const q = document.getElementById("map-search").value.trim().toLowerCase();
 
-  function formatDisplayDate(dtStr) {
-    if (!dtStr) return "Unspecified";
-    const d = new Date(dtStr);
-    if (isNaN(d.getTime())) return dtStr;
-    return d.toLocaleString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit"
+    const spatial = getApprovedReports().filter(r =>
+      r.region === currentRegion && r.y !== "" && r.y !== null && r.x !== "" && r.x !== null && !isNaN(Number(r.y)) && !isNaN(Number(r.x))
+    );
+
+    const filtered = spatial
+      .filter(r => matchesTimeframe(r, tf))
+      .filter(r => tp === "ALL" || r.type === tp)
+      .filter(r => cl === "ALL" || (r.classification || "Confidential") === cl)
+      .filter(r => st === "ALL" || (r.status || "Active") === st)
+      .filter(r => {
+        if (!q) return true;
+        return [r.id, r.title, r.type, r.suspects, r.involved, r.description, r.classification]
+          .join(" ").toLowerCase().includes(q);
+      });
+
+    lastMapEvents = filtered;
+
+    filtered.forEach(r => {
+      const popupHtml = `
+        <div style="width:265px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+            <span class="badge ${classBadgeCss(r.classification)}">${escapeHtml(r.classification || "Confidential")}</span>
+            <span style="font-size:0.74rem; color:#d4af37; font-weight:bold;">${escapeHtml(r.type || "Other")}</span>
+          </div>
+          <h3 style="font-size:0.98rem; color:#f4ead3; margin-bottom:5px;">${escapeHtml(r.title || "Untitled")}</h3>
+          <div style="font-size:0.82rem; line-height:1.42; color:#dfd2b8; max-height:110px; overflow-y:auto;">
+            ${renderLinkedTextHtml(r.description || "")}
+          </div>
+          <button type="button" style="margin-top:8px; width:100%; justify-content:center;" onclick="openDossierById('${escapeAttr(r.id)}')">
+            Open Full Dossier &amp; Links &rarr;
+          </button>
+        </div>
+      `;
+      L.marker([Number(r.y), Number(r.x)], { icon: getCrimeDotIcon(r.type) })
+        .bindPopup(popupHtml)
+        .addTo(markersLayer);
     });
+
+    if (document.getElementById("analytics-panel").classList.contains("open")) {
+      updateAnalyticsPanel(filtered);
+    }
+    document.getElementById("map-status-count").textContent =
+      `Showing ${filtered.length} of ${spatial.length} mapped report(s) in ${currentRegion}`;
   }
 
-  async function loadEvents() {
-    try {
-      const res = await fetch(SCRIPT_URL);
-      allEvents = await res.json();
-      populateMonthOptions();
-      renderMarkers();
-    } catch (err) {
-      console.error("Error loading events:", err);
-      document.getElementById("status-count").textContent = "Error loading events from Sheet.";
-    }
-  }
+  map.on("click", function(e) {
+    openReportWriter({
+      region: currentRegion,
+      y: Math.round(e.latlng.lat),
+      x: Math.round(e.latlng.lng)
+    });
+  });
 
   function updateAnalyticsPanel(events) {
     document.getElementById("analytics-title").textContent = `Intelligence Trends (${currentRegion})`;
     document.getElementById("kpi-total").textContent = events.length;
-
-    const openCount = events.filter(ev => (ev.status || "").toLowerCase().includes("open")).length;
-    const highCount = events.filter(ev => (ev.confidence || "").toLowerCase().includes("high")).length;
-    document.getElementById("kpi-open").textContent = openCount;
-    document.getElementById("kpi-high").textContent = highCount;
-
+    document.getElementById("kpi-active").textContent = events.filter(e => (e.status || "").toLowerCase() === "active").length;
+    document.getElementById("kpi-high").textContent = events.filter(e => (e.confidence || "").toLowerCase() === "confirmed").length;
     if (typeof Chart === "undefined") return;
 
     const dateCounts = {};
@@ -778,342 +1425,521 @@
       if (!ev.datetime) return;
       const d = new Date(ev.datetime);
       if (isNaN(d.getTime())) return;
-      const dayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      dateCounts[dayKey] = (dateCounts[dayKey] || 0) + 1;
+      const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      dateCounts[k] = (dateCounts[k] || 0) + 1;
     });
-
-    const sortedDays = Object.keys(dateCounts).sort();
-    const trendLabels = sortedDays.map(k => {
-      const [y, m, day] = k.split("-");
-      return `${m}/${day}`;
-    });
-    const trendValues = sortedDays.map(k => dateCounts[k]);
-
-    const trendCtx = document.getElementById("trendChart").getContext("2d");
+    const days = Object.keys(dateCounts).sort();
+    const tCtx = document.getElementById("trendChart").getContext("2d");
     if (trendChartInstance) trendChartInstance.destroy();
-    trendChartInstance = new Chart(trendCtx, {
+    trendChartInstance = new Chart(tCtx, {
       type: "line",
       data: {
-        labels: trendLabels.length ? trendLabels : ["No Dated Pins"],
+        labels: days.length ? days.map(d => d.slice(5)) : ["No Dates"],
         datasets: [{
-          label: "Incidents",
-          data: trendValues.length ? trendValues : [0],
+          data: days.length ? days.map(d => dateCounts[d]) : [0],
           borderColor: "#d4af37",
           backgroundColor: "rgba(212, 175, 55, 0.18)",
           borderWidth: 2,
-          pointBackgroundColor: "#dc2626",
-          pointRadius: 4,
           tension: 0.25,
           fill: true
         }]
       },
       options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
+        responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
         scales: {
-          x: {
-            ticks: { color: "#cbb99b", font: { size: 10 } },
-            grid: { color: "rgba(255,255,255,0.06)" }
-          },
-          y: {
-            beginAtZero: true,
-            ticks: { color: "#cbb99b", stepSize: 1, font: { size: 10 } },
-            grid: { color: "rgba(255,255,255,0.08)" }
-          }
+          x: { ticks: { color: "#cbb99b", font: { size: 10 } }, grid: { color: "rgba(255,255,255,0.06)" } },
+          y: { beginAtZero: true, ticks: { color: "#cbb99b", stepSize: 1, font: { size: 10 } }, grid: { color: "rgba(255,255,255,0.08)" } }
         }
       }
     });
 
     const typeCounts = {};
-    events.forEach(ev => {
-      const t = ev.type || "Other";
-      typeCounts[t] = (typeCounts[t] || 0) + 1;
-    });
-
-    const sortedTypes = Object.entries(typeCounts).sort((a, b) => b[1] - a[1]);
-    const catLabels = sortedTypes.map(entry => entry[0]);
-    const catValues = sortedTypes.map(entry => entry[1]);
-    const catColors = catLabels.map(lbl => getTypeMeta(lbl).color);
-
-    const catCtx = document.getElementById("categoryChart").getContext("2d");
+    events.forEach(ev => { typeCounts[ev.type || "Other"] = (typeCounts[ev.type || "Other"] || 0) + 1; });
+    const entries = Object.entries(typeCounts).sort((a, b) => b[1] - a[1]);
+    const cCtx = document.getElementById("categoryChart").getContext("2d");
     if (categoryChartInstance) categoryChartInstance.destroy();
-    categoryChartInstance = new Chart(catCtx, {
+    categoryChartInstance = new Chart(cCtx, {
       type: "bar",
       data: {
-        labels: catLabels.length ? catLabels : ["None"],
+        labels: entries.length ? entries.map(x => x[0]) : ["None"],
         datasets: [{
-          label: "Count",
-          data: catValues.length ? catValues : [0],
-          backgroundColor: catColors.length ? catColors : ["#5c4934"],
+          data: entries.length ? entries.map(x => x[1]) : [0],
+          backgroundColor: entries.length ? entries.map(x => getTypeMeta(x[0]).color) : ["#5c4934"],
           borderColor: "#f0e6d2",
           borderWidth: 1
         }]
       },
       options: {
-        indexAxis: "y",
-        responsive: true,
-        maintainAspectRatio: false,
-        onClick: (_, elements) => {
-          if (!elements.length) return;
-          const clickedLabel = catLabels[elements[0].index];
-          const typeSelect = document.getElementById("filter-type");
-          if (Array.from(typeSelect.options).some(o => o.value === clickedLabel)) {
-            typeSelect.value = typeSelect.value === clickedLabel ? "ALL" : clickedLabel;
-            renderMarkers();
+        indexAxis: "y", responsive: true, maintainAspectRatio: false,
+        onClick: (_, els) => {
+          if (!els.length) return;
+          const lbl = entries[els[0].index][0];
+          const sel = document.getElementById("map-filter-type");
+          if (Array.from(sel.options).some(o => o.value === lbl)) {
+            sel.value = sel.value === lbl ? "ALL" : lbl;
+            renderMapMarkers();
           }
         },
         plugins: { legend: { display: false } },
         scales: {
-          x: {
-            beginAtZero: true,
-            ticks: { color: "#cbb99b", stepSize: 1, font: { size: 10 } },
-            grid: { color: "rgba(255,255,255,0.08)" }
-          },
-          y: {
-            ticks: { color: "#e8dec8", font: { size: 10 } },
-            grid: { display: false }
-          }
+          x: { beginAtZero: true, ticks: { color: "#cbb99b", stepSize: 1, font: { size: 10 } }, grid: { color: "rgba(255,255,255,0.08)" } },
+          y: { ticks: { color: "#e8dec8", font: { size: 10 } }, grid: { display: false } }
         }
       }
     });
   }
 
-  function renderMarkers() {
-    markersLayer.clearLayers();
-    const typeFilter = document.getElementById("filter-type").value;
-    const tfFilter = document.getElementById("filter-timeframe").value;
-    const confFilter = document.getElementById("filter-confidence").value;
-    const statusFilter = document.getElementById("filter-status").value;
-    const query = document.getElementById("search-box").value.trim().toLowerCase();
+  // =========================================================
+  // DOSSIERS VIEW
+  // =========================================================
 
-    const regionTotal = allEvents.filter(ev => ev.region === currentRegion).length;
+  function renderDossiers() {
+    const locFilter = document.getElementById("dos-location-filter").value;
+    const clFilter = document.getElementById("dos-class-filter").value;
+    const tpFilter = document.getElementById("dos-type-filter").value;
+    const q = document.getElementById("dos-search").value.trim().toLowerCase();
 
-    const filtered = allEvents
-      .filter(ev => ev.region === currentRegion)
-      .filter(ev => matchesTimeframe(ev, tfFilter))
-      .filter(ev => typeFilter === "ALL" || ev.type === typeFilter)
-      .filter(ev => confFilter === "ALL" || (ev.confidence || "Credible / Medium") === confFilter)
-      .filter(ev => statusFilter === "ALL" || (ev.status || "Open / Unresolved") === statusFilter)
-      .filter(ev => {
-        if (!query) return true;
-        const haystack = [
-          ev.title,
-          ev.type,
-          ev.suspects,
-          ev.involved,
-          ev.description,
-          ev.status,
-          ev.confidence
-        ].join(" ").toLowerCase();
-        return haystack.includes(query);
+    const list = getApprovedReports()
+      .filter(r => {
+        const hasCoords = r.y !== "" && r.y !== null && r.x !== "" && r.x !== null && !isNaN(Number(r.y)) && !isNaN(Number(r.x));
+        if (locFilter === "MAPPED") return hasCoords;
+        if (locFilter === "UNPINNED") return !hasCoords;
+        return true;
+      })
+      .filter(r => clFilter === "ALL" || (r.classification || "Confidential") === clFilter)
+      .filter(r => tpFilter === "ALL" || r.type === tpFilter)
+      .filter(r => {
+        if (!q) return true;
+        return [r.id, r.title, r.type, r.region, r.suspects, r.involved, r.description]
+          .join(" ").toLowerCase().includes(q);
       });
 
-    lastFilteredEvents = filtered;
+    const container = document.getElementById("dossiers-list");
+    if (!list.length) {
+      container.innerHTML = `<p style="color:#b5a68e;">No matching dossiers found.</p>`;
+      return;
+    }
 
-    filtered.forEach(ev => {
-      const meta = getTypeMeta(ev.type);
-      const sheetUrl = getSheetRowUrl(ev._row);
-
-      const docLinkHtml = ev.doc_link
-        ? `<a href="${ev.doc_link}" target="_blank" rel="noopener">Open Written Report (Google Doc) &rarr;</a>`
-        : "";
-
-      const sheetLinkHtml = sheetUrl
-        ? `<a href="${sheetUrl}" target="_blank" rel="noopener">Open Row ${ev._row} in Google Sheet &rarr;</a>`
-        : "";
-
-      const popupHtml = `
-        <div class="report-card">
-          <div class="report-header">
-            <div class="symbol-box" style="background:${meta.color}">
-              ${getSymbolSvg(meta.symbol)}
-            </div>
-            <div>
-              <div style="font-size:0.74rem; color:#d4af37; font-weight:bold; text-transform:uppercase;">${ev.type}</div>
-              <h3 style="font-size:0.98rem;">${ev.title || "Untitled Incident"}</h3>
-            </div>
+    container.innerHTML = list.map(r => {
+      const hasCoords = r.y !== "" && r.y !== null && r.x !== "" && r.x !== null && !isNaN(Number(r.y)) && !isNaN(Number(r.x));
+      const locLabel = hasCoords ? `${escapeHtml(r.region || "Map")} (${Math.round(r.y)}, ${Math.round(r.x)})` : "Unpinned Note";
+      return `
+        <article class="dossier-card" onclick="openDossierById('${escapeAttr(r.id)}')">
+          <div class="card-top">
+            <div class="card-title">${escapeHtml(r.title || "Untitled")}</div>
+            <span class="badge ${classBadgeCss(r.classification)}">${escapeHtml(r.classification || "Confidential")}</span>
           </div>
-
-          <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:4px;">
-            ${getConfidenceBadge(ev.confidence)}
-            <span class="badge" style="background:#332b23; border:1px solid #6e583f;">${ev.status || "Open"}</span>
+          <div class="card-meta">
+            <strong>${escapeHtml(r.id)}</strong> &bull; ${escapeHtml(r.type || "Other")} &bull; ${locLabel}<br/>
+            Date: ${escapeHtml(r.datetime || "N/A")} &bull; Status: ${escapeHtml(r.status || "Active")}
           </div>
-
-          <div class="report-meta">
-            <strong>Date / Time:</strong> ${formatDisplayDate(ev.datetime)} (${ev.time_of_day || "N/A"})<br/>
-            <strong>Suspected Individuals:</strong> ${ev.suspects || "Unknown"}<br/>
-            <strong>Involved Persons:</strong> ${ev.involved || "Unknown"}
-          </div>
-
-          <div class="report-desc">${ev.description || ""}</div>
-
-          <div class="report-links">
-            ${docLinkHtml}
-            ${sheetLinkHtml}
-          </div>
-        </div>
+          <div class="card-excerpt">${escapeHtml(stripBrackets(r.description || "").slice(0, 165))}${(r.description || "").length > 165 ? "..." : ""}</div>
+        </article>
       `;
+    }).join("");
+  }
 
-      const marker = L.marker([Number(ev.y), Number(ev.x)], { icon: getCrimeDotIcon(ev.type) })
-        .bindPopup(popupHtml)
-        .addTo(markersLayer);
+  // =========================================================
+  // MIND MAP VIEW (Force-like interactive graph with filters)
+  // =========================================================
 
-      if (sheetUrl) {
-        marker.on("dblclick", function(e) {
-          L.DomEvent.stopPropagation(e);
-          window.open(sheetUrl, "_blank", "noopener");
-        });
+  function clearMindMapFocus() {
+    focusedNodeId = null;
+    renderMindMap();
+  }
+
+  function focusMindMapOnNode(id) {
+    closeDrawer();
+    focusedNodeId = id;
+    switchView("mindmap");
+  }
+
+  function focusMindMapOnConcept(label) {
+    closeDrawer();
+    focusedNodeId = "CONCEPT:" + normalizeKey(label);
+    switchView("mindmap");
+  }
+
+  function renderMindMap() {
+    const svg = document.getElementById("mindmap-canvas");
+    const width = svg.clientWidth || 900;
+    const height = svg.clientHeight || 560;
+    const tf = document.getElementById("mm-time").value;
+    const hopsMode = document.getElementById("mm-hops").value;
+    const clFilter = document.getElementById("mm-class").value;
+    const showGhosts = document.getElementById("mm-show-ghosts").checked;
+
+    const approved = getApprovedReports()
+      .filter(r => matchesTimeframe(r, tf))
+      .filter(r => clFilter === "ALL" || (r.classification || "Confidential") === clFilter);
+
+    const allowedIds = new Set(approved.map(r => r.id));
+    const nodesMap = new Map();
+    const rawLinks = [];
+
+    approved.forEach(r => {
+      const hasCoords = r.y !== "" && r.y !== null && r.x !== "" && r.x !== null && !isNaN(Number(r.y)) && !isNaN(Number(r.x));
+      nodesMap.set(r.id, {
+        id: r.id,
+        label: r.title || r.id,
+        kind: hasCoords ? "pin" : "dossier",
+        color: getTypeMeta(r.type).color,
+        degree: 0
+      });
+    });
+
+    edgesData.forEach(ed => {
+      if (!allowedIds.has(ed.source_id)) return;
+      const targetReport = ed.resolved_target_id ? findReportByRef(ed.resolved_target_id) : findReportByRef(ed.target_label);
+      if (targetReport) {
+        if (!allowedIds.has(targetReport.id)) return;
+        rawLinks.push({ source: ed.source_id, target: targetReport.id });
+      } else if (showGhosts) {
+        const cId = "CONCEPT:" + normalizeKey(ed.target_key || ed.target_label);
+        if (!nodesMap.has(cId)) {
+          nodesMap.set(cId, {
+            id: cId,
+            label: ed.target_label,
+            kind: "concept",
+            color: "#9a8462",
+            degree: 0
+          });
+        }
+        rawLinks.push({ source: ed.source_id, target: cId });
       }
     });
 
-    if (document.getElementById("analytics-panel").classList.contains("open")) {
-      updateAnalyticsPanel(filtered);
+    // Deduplicate undirected links
+    const linkPairSet = new Set();
+    const links = [];
+    rawLinks.forEach(l => {
+      if (l.source === l.target) return;
+      const key = [l.source, l.target].sort().join("--");
+      if (!linkPairSet.has(key)) {
+        linkPairSet.add(key);
+        links.push({ source: l.source, target: l.target });
+        if (nodesMap.has(l.source)) nodesMap.get(l.source).degree += 1;
+        if (nodesMap.has(l.target)) nodesMap.get(l.target).degree += 1;
+      }
+    });
+
+    let visibleNodes = Array.from(nodesMap.values());
+    let visibleLinks = links;
+
+    if (focusedNodeId && nodesMap.has(focusedNodeId) && hopsMode !== "ALL") {
+      const maxHops = Number(hopsMode);
+      const adj = new Map();
+      visibleNodes.forEach(n => adj.set(n.id, new Set()));
+      links.forEach(l => {
+        adj.get(l.source)?.add(l.target);
+        adj.get(l.target)?.add(l.source);
+      });
+      const visited = new Set([focusedNodeId]);
+      let frontier = [focusedNodeId];
+      for (let h = 0; h < maxHops; h++) {
+        const next = [];
+        frontier.forEach(curr => {
+          (adj.get(curr) || []).forEach(nb => {
+            if (!visited.has(nb)) {
+              visited.add(nb);
+              next.push(nb);
+            }
+          });
+        });
+        frontier = next;
+      }
+      visibleNodes = visibleNodes.filter(n => visited.has(n.id));
+      visibleLinks = links.filter(l => visited.has(l.source) && visited.has(l.target));
     }
 
-    document.getElementById("status-count").textContent =
-      `Showing ${filtered.length} of ${regionTotal} incident(s) in ${currentRegion}`;
+    // Arrange nodes cleanly in a radial / clustered layout and relax gently
+    const cx = width / 2;
+    const cy = height / 2;
+    const radius = Math.min(width, height) * 0.34;
+    visibleNodes.forEach((n, i) => {
+      const angle = (2 * Math.PI * i) / Math.max(visibleNodes.length, 1);
+      const ringScale = n.id === focusedNodeId ? 0 : (0.55 + (i % 3) * 0.25);
+      n.x = cx + Math.cos(angle) * radius * ringScale;
+      n.y = cy + Math.sin(angle) * radius * ringScale;
+    });
+
+    const nodeById = new Map(visibleNodes.map(n => [n.id, n]));
+
+    // Simple spring/repulsion relaxation ticks
+    for (let iter = 0; iter < 65; iter++) {
+      for (let i = 0; i < visibleNodes.length; i++) {
+        for (let j = i + 1; j < visibleNodes.length; j++) {
+          const a = visibleNodes[i], b = visibleNodes[j];
+          let dx = b.x - a.x, dy = b.y - a.y;
+          const dist = Math.max(Math.hypot(dx, dy), 1);
+          const repulse = 2600 / (dist * dist);
+          const fx = (dx / dist) * repulse;
+          const fy = (dy / dist) * repulse;
+          a.x -= fx; a.y -= fy;
+          b.x += fx; b.y += fy;
+        }
+      }
+      visibleLinks.forEach(l => {
+        const a = nodeById.get(l.source), b = nodeById.get(l.target);
+        if (!a || !b) return;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const dist = Math.max(Math.hypot(dx, dy), 1);
+        const pull = (dist - 125) * 0.04;
+        const fx = (dx / dist) * pull;
+        const fy = (dy / dist) * pull;
+        a.x += fx; a.y += fy;
+        b.x -= fx; b.y -= fy;
+      });
+      visibleNodes.forEach(n => {
+        n.x += (cx - n.x) * 0.015;
+        n.y += (cy - n.y) * 0.015;
+        n.x = Math.max(70, Math.min(width - 70, n.x));
+        n.y = Math.max(55, Math.min(height - 55, n.y));
+      });
+    }
+
+    const ns = "http://www.w3.org/2000/svg";
+    svg.innerHTML = "";
+
+    visibleLinks.forEach(l => {
+      const a = nodeById.get(l.source), b = nodeById.get(l.target);
+      if (!a || !b) return;
+      const line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", a.x);
+      line.setAttribute("y1", a.y);
+      line.setAttribute("x2", b.x);
+      line.setAttribute("y2", b.y);
+      line.setAttribute("class", "graph-link" + (focusedNodeId && (a.id === focusedNodeId || b.id === focusedNodeId) ? " highlighted" : ""));
+      svg.appendChild(line);
+    });
+
+    visibleNodes.forEach(n => {
+      const g = document.createElementNS(ns, "g");
+      g.setAttribute("class", "graph-node");
+      g.setAttribute("transform", `translate(${n.x}, ${n.y})`);
+
+      const r = Math.min(18, 8 + n.degree * 2.2);
+      if (n.kind === "dossier") {
+        const rect = document.createElementNS(ns, "rect");
+        rect.setAttribute("x", -r);
+        rect.setAttribute("y", -r);
+        rect.setAttribute("width", r * 2);
+        rect.setAttribute("height", r * 2);
+        rect.setAttribute("rx", 4);
+        rect.setAttribute("fill", n.color);
+        rect.setAttribute("stroke", n.id === focusedNodeId ? "#fff" : "#d4af37");
+        rect.setAttribute("stroke-width", n.id === focusedNodeId ? "3" : "1.8");
+        g.appendChild(rect);
+      } else {
+        const circle = document.createElementNS(ns, "circle");
+        circle.setAttribute("r", r);
+        circle.setAttribute("fill", n.color);
+        circle.setAttribute("stroke", n.id === focusedNodeId ? "#fff" : "#f0e6d2");
+        circle.setAttribute("stroke-width", n.id === focusedNodeId ? "3" : "1.8");
+        if (n.kind === "concept") circle.setAttribute("stroke-dasharray", "3,2");
+        g.appendChild(circle);
+      }
+
+      const txt = document.createElementNS(ns, "text");
+      txt.setAttribute("x", 0);
+      txt.setAttribute("y", r + 13);
+      txt.setAttribute("text-anchor", "middle");
+      txt.textContent = n.label;
+      g.appendChild(txt);
+
+      g.addEventListener("click", () => {
+        focusedNodeId = n.id;
+        if (!n.id.startsWith("CONCEPT:")) {
+          openDossierById(n.id);
+        }
+        renderMindMap();
+      });
+
+      svg.appendChild(g);
+    });
   }
 
-  map.on("click", function(e) {
-    const y = Math.round(e.latlng.lat);
-    const x = Math.round(e.latlng.lng);
+  // =========================================================
+  // FIELD REFERENCE VIEW
+  // =========================================================
 
-    const now = new Date();
-    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    const defaultDt = now.toISOString().slice(0, 16);
+  function renderReference() {
+    const topicFilter = document.getElementById("ref-topic-filter").value;
+    const docs = referenceData.filter(d => topicFilter === "ALL" || d.topic === topicFilter);
+    const idxEl = document.getElementById("ref-index");
+    const readerEl = document.getElementById("ref-reader");
 
-    const formHtml = `
-      <form class="popup-form" onsubmit="submitPin(event, ${y}, ${x})">
-        <strong style="color:#d4af37;">Log Crime / Intel (${currentRegion})</strong>
+    if (!docs.length) {
+      idxEl.innerHTML = `<span style="font-size:0.8rem; color:#a8987e; padding:6px;">No entries in this topic.</span>`;
+      readerEl.innerHTML = `<p style="color:#b5a68e;">No reference entries available.</p>`;
+      return;
+    }
 
-        <label>Crime / Intel Type</label>
-        <select id="f-type" required>${buildGroupedOptionsHtml(false)}</select>
+    if (!selectedRefId || !docs.some(d => d.doc_id === selectedRefId)) {
+      selectedRefId = docs[0].doc_id;
+    }
 
-        <label>Incident Title</label>
-        <input id="f-title" placeholder="e.g., Millers Road Cart Robbery" required />
+    idxEl.innerHTML = docs.map(d => `
+      <button type="button" class="ref-nav-item ${d.doc_id === selectedRefId ? "active" : ""}" onclick="selectReferenceDoc('${escapeAttr(d.doc_id)}')">
+        <div style="font-size:0.7rem; color:#b5a68e;">${escapeHtml(d.topic || "Reference")}</div>
+        <div>${escapeHtml(d.title || d.doc_id)}</div>
+      </button>
+    `).join("");
 
-        <label>Date &amp; Time (Real-Life Calendar)</label>
-        <input id="f-datetime" type="datetime-local" value="${defaultDt}" required />
-
-        <label>Lighting / Period of Day</label>
-        <select id="f-timeofday">
-          <option value="Dawn">Dawn</option>
-          <option value="Morning">Morning</option>
-          <option value="Afternoon">Afternoon</option>
-          <option value="Dusk / Evening">Dusk / Evening</option>
-          <option value="Night">Night</option>
-          <option value="Unspecified">Unspecified</option>
-        </select>
-
-        <label>Confidence Level</label>
-        <select id="f-confidence">
-          <option value="Confirmed / High">Confirmed / High</option>
-          <option value="Credible / Medium" selected>Credible / Medium</option>
-          <option value="Unverified / Low">Unverified / Low</option>
-        </select>
-
-        <label>Case Status</label>
-        <select id="f-status">
-          <option value="Open / Unresolved">Open / Unresolved</option>
-          <option value="Under Investigation">Under Investigation</option>
-          <option value="Resolved / Neutralized">Resolved / Neutralized</option>
-          <option value="Cold / Archived">Cold / Archived</option>
-        </select>
-
-        <label>Suspected Individuals</label>
-        <input id="f-suspects" placeholder="Names, aliases, armor/gear, gang tags" required />
-
-        <label>Involved Persons (Victims / Witnesses)</label>
-        <input id="f-involved" placeholder="Merchants, guards, villagers, witnesses" required />
-
-        <label>Summary of What Happened</label>
-        <textarea id="f-desc" placeholder="Key facts, stolen goods, route direction, clues..." required></textarea>
-
-        <label>Google Doc Report Link (Optional)</label>
-        <input id="f-doc" type="url" placeholder="https://docs.google.com/..." />
-
-        <button type="submit" id="f-submit">Save Incident Pin</button>
-      </form>
+    const activeDoc = docs.find(d => d.doc_id === selectedRefId) || docs[0];
+    readerEl.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <span class="badge" style="background:#322920; border:1px solid #8c6d46; color:#d4af37;">${escapeHtml(activeDoc.topic || "Reference")}</span>
+        <span style="font-size:0.78rem; color:#b5a68e;">Updated: ${escapeHtml(activeDoc.updated_at || "N/A")}</span>
+      </div>
+      <h3 style="font-size:1.25rem; color:#f4ead3; margin-top:8px;">${escapeHtml(activeDoc.title || "Untitled")}</h3>
+      <div class="ref-body">${renderLinkedTextHtml(activeDoc.body || "")}</div>
     `;
+  }
 
-    L.popup({ maxWidth: 310 }).setLatLng(e.latlng).setContent(formHtml).openOn(map);
-  });
+  function selectReferenceDoc(docId) {
+    selectedRefId = docId;
+    renderReference();
+  }
 
-  async function submitPin(e, y, x) {
-    e.preventDefault();
-    const btn = document.getElementById("f-submit");
-    btn.disabled = true;
-    btn.textContent = "Saving...";
+  // =========================================================
+  // REVIEW QUEUE VIEW (Pending Informant Submissions)
+  // =========================================================
 
-    const payload = {
-      password: editorPassword,
-      region: currentRegion,
-      y: y,
-      x: x,
-      type: document.getElementById("f-type").value,
-      title: document.getElementById("f-title").value,
-      datetime: document.getElementById("f-datetime").value,
-      time_of_day: document.getElementById("f-timeofday").value,
-      confidence: document.getElementById("f-confidence").value,
-      status: document.getElementById("f-status").value,
-      suspects: document.getElementById("f-suspects").value,
-      involved: document.getElementById("f-involved").value,
-      description: document.getElementById("f-desc").value,
-      doc_link: document.getElementById("f-doc").value
-    };
+  function renderReviewQueue() {
+    const pending = reportsData.filter(r => r.review_status === "Pending");
+    const el = document.getElementById("queue-list");
+    if (!pending.length) {
+      el.innerHTML = `<p style="color:#b5a68e;">No pending reports awaiting review.</p>`;
+      return;
+    }
+
+    el.innerHTML = pending.map(r => `
+      <article class="dossier-card" style="cursor:default;">
+        <div class="card-top">
+          <div class="card-title">${escapeHtml(r.title || "Untitled")}</div>
+          <span class="badge status-pending">Pending</span>
+        </div>
+        <div class="card-meta">
+          <strong>${escapeHtml(r.id)}</strong> &bull; ${escapeHtml(r.type || "Other")} &bull; ${escapeHtml(r.region || "Unpinned")}<br/>
+          ${r.source_handle ? `Handle: ${escapeHtml(r.source_handle)} &bull; ` : ""}Date: ${escapeHtml(r.datetime || "N/A")}
+        </div>
+        <div class="card-excerpt">${renderLinkedTextHtml(r.description || "")}</div>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:6px;">
+          <select id="q-class-${escapeAttr(r.id)}">
+            ${["Unclassified", "Internal Use Only", "Confidential", "Secret", "Top Secret"].map(c =>
+              `<option value="${c}" ${(r.classification || "Confidential") === c ? "selected" : ""}>${c}</option>`
+            ).join("")}
+          </select>
+          <button class="active" onclick="reviewAction('${escapeAttr(r.id)}', 'approve')">Approve</button>
+          <button onclick="reviewAction('${escapeAttr(r.id)}', 'reject')">Reject</button>
+        </div>
+      </article>
+    `).join("");
+  }
+
+  async function reviewAction(id, action) {
+    const item = reportsData.find(r => r.id === id);
+    if (!item) return;
+    const chosenClass = document.getElementById(`q-class-${id}`)?.value || item.classification || "Confidential";
 
     try {
       await fetch(SCRIPT_URL, {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({
+          tier: TIER,
+          key: clearanceKey,
+          action: action,
+          id: id,
+          data: { ...item, classification: chosenClass }
+        })
       });
-
-      map.closePopup();
-      allEvents.push(payload);
-      populateMonthOptions();
-      renderMarkers();
-      setTimeout(loadEvents, 1500);
+      setTimeout(loadLedgerData, 1000);
     } catch (err) {
-      alert("Failed to save incident. Check your Script URL or password.");
-      btn.disabled = false;
-      btn.textContent = "Save Incident Pin";
+      alert("Could not update review status.");
+    }
+  }
+
+  // =========================================================
+  // DATA LOADING & HELPERS
+  // =========================================================
+
+  async function loadLedgerData() {
+    if (!clearanceKey) return;
+    try {
+      const url = `${SCRIPT_URL}?tier=${encodeURIComponent(TIER)}&key=${encodeURIComponent(clearanceKey)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.error) {
+        document.getElementById("map-status-count").textContent = data.error;
+        return;
+      }
+      reportsData = data.reports || [];
+      edgesData = data.edges || [];
+      referenceData = data.reference || [];
+
+      const pendingCount = reportsData.filter(r => r.review_status === "Pending").length;
+      document.getElementById("pending-badge").textContent = pendingCount;
+
+      renderMapMarkers();
+      if (document.getElementById("view-dossiers").classList.contains("active")) renderDossiers();
+      if (document.getElementById("view-mindmap").classList.contains("active")) renderMindMap();
+      if (document.getElementById("view-reference").classList.contains("active")) renderReference();
+      if (document.getElementById("view-queue").classList.contains("active")) renderReviewQueue();
+    } catch (err) {
+      console.error(err);
+      document.getElementById("map-status-count").textContent = "Error loading intelligence data.";
     }
   }
 
   async function takeSnapshot() {
     const btn = document.getElementById("btn-snapshot");
-    const container = document.getElementById("map-container");
+    const target = document.getElementById("map-wrap");
     btn.disabled = true;
     btn.textContent = "Capturing...";
-
     map.closePopup();
-
     try {
-      const canvas = await html2canvas(container, {
-        useCORS: true,
-        allowTaint: true,
-        backgroundColor: "#100e0c"
-      });
-      const link = document.createElement("a");
-      link.download = `kcd2-${currentRegion.toLowerCase()}-snapshot-${new Date().toISOString().slice(0, 10)}.png`;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
+      const canvas = await html2canvas(target, { useCORS: true, allowTaint: true, backgroundColor: "#100e0c" });
+      const a = document.createElement("a");
+      a.download = `bohemia-${currentRegion.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.png`;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
     } catch (err) {
-      console.error("Snapshot error:", err);
-      alert("Snapshot capture was blocked by browser canvas security on external/large layers. Use your OS or browser screenshot tool for that view.");
+      alert("Snapshot blocked on external/large raster layers.");
     } finally {
       btn.disabled = false;
       btn.textContent = "Snapshot";
     }
   }
 
-  document.getElementById("filter-type").innerHTML = buildGroupedOptionsHtml(true);
+  function classBadgeCss(cls) {
+    const key = String(cls || "Confidential").toLowerCase().replace(/\s+/g, "-");
+    return `class-${key}`;
+  }
+
+  function stripBrackets(str) {
+    return String(str || "").replace(/\[\[([^\]]+)\]\]/g, "$1");
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function escapeAttr(str) {
+    return String(str || "").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+  }
+
+  document.getElementById("map-filter-type").innerHTML = `<option value="ALL">All Types</option>` + buildTypeOptions("");
+  document.getElementById("dos-type-filter").innerHTML = `<option value="ALL">All Types</option>` + buildTypeOptions("");
   renderLegend();
   switchRegion("Trosky");
-  loadEvents();
+  if (clearanceKey) loadLedgerData();
 </script>
 </body>
 </html>
