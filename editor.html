@@ -44,6 +44,11 @@
     }
     .auth-box h2 { font-size: 1.08rem; color: #d4af37; }
     .auth-box p { font-size: 0.82rem; color: #cbb99b; line-height: 1.45; }
+    .auth-error {
+      font-size: 0.78rem;
+      color: #f87171;
+      min-height: 16px;
+    }
 
     header {
       background: #211b15;
@@ -312,7 +317,6 @@
     .class-top-secret { background: #450a0a; color: #fecaca; border-color: #f87171; }
     .status-pending { background: #78350f; color: #fde68a; border-color: #f59e0b; }
 
-    /* Mind Map Layout */
     #mindmap-layout {
       flex: 1;
       display: flex;
@@ -343,7 +347,6 @@
       transition: stroke-opacity 0.14s ease, stroke-width 0.14s ease;
     }
 
-    /* Field Reference Document Styling */
     .ref-layout {
       display: grid;
       grid-template-columns: 250px 1fr;
@@ -468,7 +471,6 @@
       border-radius: 0 0 4px 4px;
     }
 
-    /* Slide-Over Drawer */
     #drawer {
       display: none;
       position: fixed;
@@ -604,9 +606,10 @@
 <div id="auth-gate">
   <form class="auth-box" onsubmit="unlockEditor(event)">
     <h2>Classified Ledger Access</h2>
-    <p>Enter your clearance key to access the Bohemia intelligence map, dossiers, report writer, mind map, field reference, and review queue.</p>
-    <input id="editor-key-input" type="password" placeholder="Clearance key..." required autofocus />
-    <button type="submit" class="active" style="justify-content:center; padding:7px;">Enter Ledger</button>
+    <p>Enter your clearance key to gain access.</p>
+    <input id="editor-key-input" type="password" value="" autocomplete="off" placeholder="Clearance key..." required autofocus />
+    <div id="auth-error" class="auth-error"></div>
+    <button type="submit" id="auth-submit-btn" class="active" style="justify-content:center; padding:7px;">Enter Ledger</button>
   </form>
 </div>
 
@@ -631,7 +634,7 @@
   <div class="controls">
     <button class="gold-btn" onclick="openReportWriter()">+ Report Writer</button>
     <button onclick="loadLedgerData()">Refresh</button>
-    <button onclick="resetClearanceKey()" title="Change clearance key">Key</button>
+    <button onclick="lockEditor()" title="Lock ledger and clear key">Lock</button>
   </div>
 </header>
 
@@ -696,7 +699,7 @@
 
       <div class="bottom-bar">
         <div class="legend" id="legend-bar"></div>
-        <div id="map-status-count">Loading ledger...</div>
+        <div id="map-status-count">Authentication required.</div>
       </div>
     </div>
   </section>
@@ -816,39 +819,102 @@
   };
   const TIER = "classified";
 
-  let clearanceKey = sessionStorage.getItem("kcd2_classified_key") || "";
-  if (clearanceKey) document.getElementById("auth-gate").classList.add("unlocked");
+  // Never persist or auto-restore clearance keys across page loads
+  try { sessionStorage.removeItem("kcd2_classified_key"); } catch (_) {}
+  let clearanceKey = "";
+  let isAuthenticated = false;
 
-  function unlockEditor(e) {
-    e.preventDefault();
-    const val = document.getElementById("editor-key-input").value.trim();
-    if (!val) return;
-    clearanceKey = val;
-    sessionStorage.setItem("kcd2_classified_key", val);
-    document.getElementById("auth-gate").classList.add("unlocked");
-    loadLedgerData();
+  let reportsData = [];
+  let edgesData = [];
+  let referenceData = [];
+  let currentRegion = "Trosky";
+  let overlayVisible = true;
+  let zonesVisible = false;
+  let baseLayer = null, overlayLayer = null, zonesLayer = null;
+  let trendChartInstance = null, categoryChartInstance = null;
+  let focusedNodeId = null;
+  let hoveredNodeId = null;
+  let selectedRefId = null;
+  let lastMapEvents = [];
+  const customNodeCoords = new Map();
+  const markersLayer = L.layerGroup();
+
+  function clearAllLedgerState() {
+    isAuthenticated = false;
+    clearanceKey = "";
+    reportsData = [];
+    edgesData = [];
+    referenceData = [];
+    focusedNodeId = null;
+    hoveredNodeId = null;
+    selectedRefId = null;
+    lastMapEvents = [];
+    customNodeCoords.clear();
+    markersLayer.clearLayers();
+    closeDrawer();
+    hideAutocomplete();
+    document.getElementById("dossiers-list").innerHTML = "";
+    document.getElementById("queue-list").innerHTML = "";
+    document.getElementById("ref-index").innerHTML = "";
+    document.getElementById("ref-reader").innerHTML = `<p style="color:#b5a68e;">Authentication required.</p>`;
+    document.getElementById("mindmap-canvas").innerHTML = "";
+    document.getElementById("pending-badge").textContent = "0";
+    document.getElementById("map-status-count").textContent = "Authentication required.";
   }
 
-  function resetClearanceKey() {
-    sessionStorage.removeItem("kcd2_classified_key");
-    clearanceKey = "";
-    document.getElementById("editor-key-input").value = "";
+  function showAuthGate(errorMsg = "") {
+    document.getElementById("auth-error").textContent = errorMsg;
     document.getElementById("auth-gate").classList.remove("unlocked");
+    const input = document.getElementById("editor-key-input");
+    input.value = "";
+    setTimeout(() => input.focus(), 20);
+  }
+
+  function lockEditor() {
+    clearAllLedgerState();
+    showAuthGate("");
+  }
+
+  async function unlockEditor(e) {
+    e.preventDefault();
+    const input = document.getElementById("editor-key-input");
+    const submitBtn = document.getElementById("auth-submit-btn");
+    const val = input.value.trim();
+    if (!val) return;
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Verifying...";
+    document.getElementById("auth-error").textContent = "";
+
+    clearanceKey = val;
+    const ok = await loadLedgerData({ fromAuthGate: true });
+
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Enter Ledger";
+
+    if (ok) {
+      isAuthenticated = true;
+      input.value = "";
+      document.getElementById("auth-gate").classList.add("unlocked");
+    } else {
+      clearAllLedgerState();
+      showAuthGate("Invalid or unauthorized clearance key.");
+    }
   }
 
   function getSheetRowUrl(record, tabName = "Reports") {
     const gid = SHEET_GIDS[tabName] ?? SHEET_GIDS.Reports;
     if (!record) {
-      return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit?gid=${gid}#gid=${gid}`;
+      return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${gid}`;
     }
     if (record.sheet_url) return record.sheet_url;
     if (record.row_url) return record.row_url;
-    const rawRow = record._row ?? record.row ?? record.rowIndex ?? record._sheetRow;
+    const rawRow = record._sheet_row ?? record._row ?? record.row ?? record.rowIndex ?? record._sheetRow;
     const rowNum = Number(rawRow);
     if (Number.isFinite(rowNum) && rowNum >= 2) {
-      return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit?gid=${gid}&range=A${rowNum}#gid=${gid}&range=A${rowNum}`;
+      return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${gid}&range=A${rowNum}`;
     }
-    return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit?gid=${gid}#gid=${gid}`;
+    return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${gid}`;
   }
 
   const MAPS = {
@@ -907,21 +973,6 @@
     TYPE_LOOKUP[it.name] = { color: it.color, symbol: it.symbol, group: g.label };
   }));
 
-  let reportsData = [];
-  let edgesData = [];
-  let referenceData = [];
-  let currentRegion = "Trosky";
-  let overlayVisible = true;
-  let zonesVisible = false;
-  let baseLayer = null, overlayLayer = null, zonesLayer = null;
-  let trendChartInstance = null, categoryChartInstance = null;
-  let focusedNodeId = null;
-  let hoveredNodeId = null;
-  let selectedRefId = null;
-  let lastMapEvents = [];
-  const customNodeCoords = new Map();
-  const markersLayer = L.layerGroup();
-
   const map = L.map("map", {
     crs: L.CRS.Simple,
     minZoom: -3,
@@ -931,7 +982,7 @@
   markersLayer.addTo(map);
 
   window.addEventListener("resize", () => {
-    if (document.getElementById("view-mindmap").classList.contains("active")) {
+    if (isAuthenticated && document.getElementById("view-mindmap").classList.contains("active")) {
       renderMindMap();
     }
   });
@@ -941,6 +992,10 @@
   // =========================================================
 
   function switchView(viewName) {
+    if (!isAuthenticated) {
+      showAuthGate("Enter your clearance key first.");
+      return;
+    }
     document.querySelectorAll(".view-pane").forEach(p => p.classList.remove("active"));
     document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
     document.getElementById(`view-${viewName}`).classList.add("active");
@@ -993,6 +1048,7 @@
   }
 
   function getApprovedReports() {
+    if (!isAuthenticated) return [];
     return reportsData.filter(r => r.review_status === "Approved");
   }
 
@@ -1022,6 +1078,7 @@
   }
 
   function openDefiningNote(rawTopic) {
+    if (!isAuthenticated) return showAuthGate();
     const cleanTitle = toTitleCase(rawTopic);
     const mentions = getApprovedReports().filter(r => {
       const combined = [r.description, r.involved, r.suspects].join(" ");
@@ -1063,6 +1120,7 @@
   }
 
   function openDossierById(id) {
+    if (!isAuthenticated) return showAuthGate();
     const r = reportsData.find(item => String(item.id) === String(id));
     if (!r) return;
 
@@ -1138,6 +1196,7 @@
   // =========================================================
 
   function openReportWriter(preset = {}, customHeading = "", topBannerHtml = "") {
+    if (!isAuthenticated) return showAuthGate();
     const isEdit = Boolean(preset && preset.id);
     const initialType = preset.type || "Other";
     const isDef = initialType === "Definition / Topic";
@@ -1264,6 +1323,7 @@
 
   async function saveReportForm(e, existingId) {
     e.preventDefault();
+    if (!isAuthenticated || !clearanceKey) return showAuthGate();
     const btn = document.getElementById("rw-submit");
     btn.disabled = true;
     btn.textContent = "Saving...";
@@ -1305,7 +1365,7 @@
         })
       });
       closeDrawer();
-      setTimeout(loadLedgerData, 1000);
+      setTimeout(() => loadLedgerData(), 1000);
     } catch (err) {
       alert("Unable to save entry.");
       btn.disabled = false;
@@ -1490,6 +1550,7 @@
   }
 
   function toggleAnalytics() {
+    if (!isAuthenticated) return showAuthGate();
     const panel = document.getElementById("analytics-panel");
     const btn = document.getElementById("btn-analytics");
     const isOpen = panel.classList.toggle("open");
@@ -1518,6 +1579,10 @@
 
   function renderMapMarkers() {
     markersLayer.clearLayers();
+    if (!isAuthenticated) {
+      document.getElementById("map-status-count").textContent = "Authentication required.";
+      return;
+    }
     const tf = document.getElementById("map-filter-timeframe").value;
     const tp = document.getElementById("map-filter-type").value;
     const cl = document.getElementById("map-filter-class").value;
@@ -1574,6 +1639,7 @@
   }
 
   map.on("click", function(e) {
+    if (!isAuthenticated) return showAuthGate();
     openReportWriter({
       region: currentRegion,
       y: Math.round(e.latlng.lat),
@@ -1662,6 +1728,7 @@
   // =========================================================
 
   function renderDossiers() {
+    if (!isAuthenticated) return;
     const locFilter = document.getElementById("dos-location-filter").value;
     const clFilter = document.getElementById("dos-class-filter").value;
     const tpFilter = document.getElementById("dos-type-filter").value;
@@ -1714,7 +1781,7 @@
   }
 
   // =========================================================
-  // MIND MAP VIEW (Obsidian-style Hover Isolation + Repulsion)
+  // MIND MAP VIEW
   // =========================================================
 
   function resetMindMapLayout() {
@@ -1729,6 +1796,7 @@
   }
 
   function focusMindMapOnNode(id) {
+    if (!isAuthenticated) return showAuthGate();
     closeDrawer();
     focusedNodeId = id;
     switchView("mindmap");
@@ -1843,6 +1911,7 @@
   }
 
   function renderMindMap() {
+    if (!isAuthenticated) return;
     const svg = document.getElementById("mindmap-canvas");
     const width = Math.max(svg.clientWidth || window.innerWidth, 450);
     const height = Math.max(svg.clientHeight || (window.innerHeight - 120), 340);
@@ -2108,10 +2177,11 @@
   }
 
   // =========================================================
-  // FIELD REFERENCE VIEW (Parchment Document + Formatting + Images)
+  // FIELD REFERENCE VIEW
   // =========================================================
 
   function renderReference() {
+    if (!isAuthenticated) return;
     const topicFilter = document.getElementById("ref-topic-filter").value;
     const docs = referenceData.filter(d => topicFilter === "ALL" || d.topic === topicFilter);
     const idxEl = document.getElementById("ref-index");
@@ -2232,6 +2302,7 @@
   }
 
   function openReferenceEditor(doc = {}) {
+    if (!isAuthenticated) return showAuthGate();
     const isEdit = Boolean(doc && doc.doc_id);
     const html = `
       <form onsubmit="saveReferenceEntry(event, '${escapeAttr(doc.doc_id || "")}')" style="display:flex; flex-direction:column; gap:10px;">
@@ -2315,6 +2386,7 @@
 
   async function saveReferenceEntry(e, docId) {
     e.preventDefault();
+    if (!isAuthenticated || !clearanceKey) return showAuthGate();
     const btn = document.getElementById("ref-submit");
     btn.disabled = true;
     btn.textContent = "Saving...";
@@ -2340,7 +2412,7 @@
         body: JSON.stringify(payload)
       });
       closeDrawer();
-      setTimeout(loadLedgerData, 1000);
+      setTimeout(() => loadLedgerData(), 1000);
     } catch (err) {
       alert("Failed to save reference document.");
       btn.disabled = false;
@@ -2353,6 +2425,7 @@
   // =========================================================
 
   function renderReviewQueue() {
+    if (!isAuthenticated) return;
     const pending = reportsData.filter(r => r.review_status === "Pending");
     const el = document.getElementById("queue-list");
     if (!pending.length) {
@@ -2389,6 +2462,7 @@
   }
 
   async function reviewAction(id, action) {
+    if (!isAuthenticated || !clearanceKey) return showAuthGate();
     const item = reportsData.find(r => r.id === id);
     if (!item) return;
     const chosenClass = document.getElementById(`q-class-${id}`)?.value || item.classification || "Confidential";
@@ -2406,7 +2480,7 @@
           data: { ...item, classification: chosenClass }
         })
       });
-      setTimeout(loadLedgerData, 1000);
+      setTimeout(() => loadLedgerData(), 1000);
     } catch (err) {
       alert("Could not update review status.");
     }
@@ -2416,27 +2490,34 @@
   // DATA LOADING & HELPERS
   // =========================================================
 
-  async function loadLedgerData() {
-    if (!clearanceKey) return;
+  async function loadLedgerData({ fromAuthGate = false } = {}) {
+    if (!clearanceKey) {
+      if (!fromAuthGate) showAuthGate();
+      return false;
+    }
     try {
       const url = `${SCRIPT_URL}?tier=${encodeURIComponent(TIER)}&key=${encodeURIComponent(clearanceKey)}`;
       const res = await fetch(url);
       const data = await res.json();
-      if (data.error) {
-        document.getElementById("map-status-count").textContent = data.error;
-        return;
+      if (data.error || !Array.isArray(data.reports)) {
+        if (!fromAuthGate) {
+          clearAllLedgerState();
+          showAuthGate(data.error || "Session unauthorized.");
+        }
+        return false;
       }
+
       reportsData = (data.reports || []).map((item, idx) => ({
         ...item,
-        _row: item._row ?? item.row ?? item.rowIndex ?? (idx + 2)
+        _sheet_row: item._sheet_row ?? item._row ?? item.row ?? item.rowIndex ?? (idx + 2)
       }));
       edgesData = (data.edges || []).map((item, idx) => ({
         ...item,
-        _row: item._row ?? item.row ?? item.rowIndex ?? (idx + 2)
+        _sheet_row: item._sheet_row ?? item._row ?? item.row ?? item.rowIndex ?? (idx + 2)
       }));
       referenceData = (data.reference || []).map((item, idx) => ({
         ...item,
-        _row: item._row ?? item.row ?? item.rowIndex ?? (idx + 2)
+        _sheet_row: item._sheet_row ?? item._row ?? item.row ?? item.rowIndex ?? (idx + 2)
       }));
 
       const pendingCount = reportsData.filter(r => r.review_status === "Pending").length;
@@ -2447,13 +2528,18 @@
       if (document.getElementById("view-mindmap").classList.contains("active")) renderMindMap();
       if (document.getElementById("view-reference").classList.contains("active")) renderReference();
       if (document.getElementById("view-queue").classList.contains("active")) renderReviewQueue();
+      return true;
     } catch (err) {
       console.error(err);
-      document.getElementById("map-status-count").textContent = "Error loading intelligence data.";
+      if (!fromAuthGate) {
+        document.getElementById("map-status-count").textContent = "Error loading intelligence data.";
+      }
+      return false;
     }
   }
 
   async function takeSnapshot() {
+    if (!isAuthenticated) return showAuthGate();
     const btn = document.getElementById("btn-snapshot");
     const target = document.getElementById("map-wrap");
     btn.disabled = true;
@@ -2498,7 +2584,7 @@
   document.getElementById("dos-type-filter").innerHTML = `<option value="ALL">All Types</option>` + buildTypeOptions("");
   renderLegend();
   switchRegion("Trosky");
-  if (clearanceKey) loadLedgerData();
+  showAuthGate("");
 </script>
 </body>
 </html>
