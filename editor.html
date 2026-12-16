@@ -809,6 +809,11 @@
 <script>
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw5ks-fwpXmChxtg-lYLM_M1Rng2nQAqePN0JPZqeOJk733De4cwJRrK9Bbsx9eJ0yi/exec";
   const SHEET_ID = "1m5_-9iArdCEZac6B3t226R5Jql7VBULzSFAdrDquViw";
+  const SHEET_GIDS = {
+    Reports: 0,
+    Reference: 1481060309,
+    Edges: 1929333421
+  };
   const TIER = "classified";
 
   let clearanceKey = sessionStorage.getItem("kcd2_classified_key") || "";
@@ -831,16 +836,19 @@
     document.getElementById("auth-gate").classList.remove("unlocked");
   }
 
-  function getSheetRowUrl(report) {
-    if (!report) return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit`;
-    if (report.sheet_url) return report.sheet_url;
-    if (report.row_url) return report.row_url;
-    const rawRow = report._row ?? report.row ?? report.rowIndex ?? report._sheetRow;
+  function getSheetRowUrl(record, tabName = "Reports") {
+    const gid = SHEET_GIDS[tabName] ?? SHEET_GIDS.Reports;
+    if (!record) {
+      return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit?gid=${gid}#gid=${gid}`;
+    }
+    if (record.sheet_url) return record.sheet_url;
+    if (record.row_url) return record.row_url;
+    const rawRow = record._row ?? record.row ?? record.rowIndex ?? record._sheetRow;
     const rowNum = Number(rawRow);
     if (Number.isFinite(rowNum) && rowNum >= 2) {
-      return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=0&range=A${rowNum}`;
+      return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit?gid=${gid}&range=A${rowNum}#gid=${gid}&range=A${rowNum}`;
     }
-    return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit`;
+    return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit?gid=${gid}#gid=${gid}`;
   }
 
   const MAPS = {
@@ -1061,7 +1069,7 @@
     const isDefinition = r.type === "Definition / Topic";
     const backlinks = getBacklinksForReport(r);
     const hasCoords = r.y !== "" && r.y !== null && r.x !== "" && r.x !== null && !isNaN(Number(r.y)) && !isNaN(Number(r.x));
-    const sheetUrl = getSheetRowUrl(r);
+    const sheetUrl = getSheetRowUrl(r, "Reports");
 
     const locateBtn = hasCoords
       ? `<button onclick="jumpToMapPin('${escapeAttr(r.region || "Trosky")}', ${Number(r.y)}, ${Number(r.x)})">Locate on Map</button>`
@@ -1534,6 +1542,7 @@
     lastMapEvents = filtered;
 
     filtered.forEach(r => {
+      const sheetUrl = getSheetRowUrl(r, "Reports");
       const popupHtml = `
         <div style="width:265px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
@@ -1544,9 +1553,12 @@
           <div style="font-size:0.82rem; line-height:1.42; color:#dfd2b8; max-height:110px; overflow-y:auto;">
             ${renderLinkedTextHtml(r.description || "")}
           </div>
-          <button type="button" style="margin-top:8px; width:100%; justify-content:center;" onclick="openDossierById('${escapeAttr(r.id)}')">
-            Open Full Dossier &amp; Links &rarr;
-          </button>
+          <div style="display:flex; gap:6px; margin-top:8px;">
+            <button type="button" style="flex:1; justify-content:center;" onclick="openDossierById('${escapeAttr(r.id)}')">
+              Open Dossier &rarr;
+            </button>
+            <a class="btn-link sheet-row-link" href="${escapeAttr(sheetUrl)}" target="_blank" rel="noopener">Sheet Row</a>
+          </div>
         </div>
       `;
       L.marker([Number(r.y), Number(r.x)], { icon: getCrimeDotIcon(r.type) })
@@ -1679,7 +1691,7 @@
     container.innerHTML = list.map(r => {
       const isDef = r.type === "Definition / Topic";
       const hasCoords = r.y !== "" && r.y !== null && r.x !== "" && r.x !== null && !isNaN(Number(r.y)) && !isNaN(Number(r.x));
-      const sheetUrl = getSheetRowUrl(r);
+      const sheetUrl = getSheetRowUrl(r, "Reports");
       const subLine = isDef
         ? `<strong>${escapeHtml(r.id)}</strong> &bull; Definition / Topic`
         : `<strong>${escapeHtml(r.id)}</strong> &bull; ${escapeHtml(r.type || "Other")} &bull; ${hasCoords ? `${escapeHtml(r.region || "Map")} (${Math.round(r.y)}, ${Math.round(r.x)})` : "Unpinned"}<br/>Date: ${escapeHtml(r.datetime || "N/A")} &bull; Status: ${escapeHtml(r.status || "Active")}`;
@@ -2123,6 +2135,7 @@
     `).join("");
 
     const activeDoc = docs.find(d => d.doc_id === selectedRefId) || docs[0];
+    const refSheetUrl = getSheetRowUrl(activeDoc, "Reference");
     readerEl.innerHTML = `
       <article class="ref-doc-sheet">
         <div class="ref-doc-header">
@@ -2133,6 +2146,7 @@
           </div>
           <div style="display:flex; gap:8px; align-items:center;">
             <span>Revised: ${escapeHtml(activeDoc.updated_at || "N/A")}</span>
+            <a class="sheet-row-link" href="${escapeAttr(refSheetUrl)}" target="_blank" rel="noopener">Sheet Row &rarr;</a>
             <button type="button" onclick="openReferenceEditor(${JSON.stringify(activeDoc).replace(/"/g, "&quot;")})">Edit Document</button>
           </div>
         </div>
@@ -2347,7 +2361,7 @@
     }
 
     el.innerHTML = pending.map(r => {
-      const sheetUrl = getSheetRowUrl(r);
+      const sheetUrl = getSheetRowUrl(r, "Reports");
       return `
         <article class="dossier-card" style="cursor:default;">
           <div class="card-top">
@@ -2416,8 +2430,14 @@
         ...item,
         _row: item._row ?? item.row ?? item.rowIndex ?? (idx + 2)
       }));
-      edgesData = data.edges || [];
-      referenceData = data.reference || [];
+      edgesData = (data.edges || []).map((item, idx) => ({
+        ...item,
+        _row: item._row ?? item.row ?? item.rowIndex ?? (idx + 2)
+      }));
+      referenceData = (data.reference || []).map((item, idx) => ({
+        ...item,
+        _row: item._row ?? item.row ?? item.rowIndex ?? (idx + 2)
+      }));
 
       const pendingCount = reportsData.filter(r => r.review_status === "Pending").length;
       document.getElementById("pending-badge").textContent = pendingCount;
