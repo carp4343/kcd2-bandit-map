@@ -19,7 +19,6 @@
       overflow: hidden;
     }
 
-    /* Auth Gate */
     #auth-gate {
       position: fixed;
       inset: 0;
@@ -46,7 +45,6 @@
     .auth-box h2 { font-size: 1.08rem; color: #d4af37; }
     .auth-box p { font-size: 0.82rem; color: #cbb99b; line-height: 1.45; }
 
-    /* Top Bar & View Navigation */
     header {
       background: #211b15;
       border-bottom: 2px solid #8c2d19;
@@ -139,7 +137,6 @@
     }
     button.gold-btn:hover { background: #745620; }
 
-    /* Main Workspace */
     #workspace {
       position: relative;
       flex: 1;
@@ -155,7 +152,6 @@
     }
     .view-pane.active { display: flex; }
 
-    /* Map View */
     #map-wrap {
       position: relative;
       flex: 1;
@@ -238,7 +234,6 @@
       border: 1.5px solid #f0e6d2; display: inline-block;
     }
 
-    /* Dossiers, Mind Map, Field Reference & Review Queue Views */
     .scroll-view {
       flex: 1;
       overflow-y: auto;
@@ -312,31 +307,22 @@
       flex: 1;
       width: 100%;
       height: 100%;
-      background: radial-gradient(circle at center, #211b15 0%, #120f0c 100%);
+      display: block;
+      background: radial-gradient(circle at center, #221c16 0%, #120f0c 100%);
     }
     .graph-node { cursor: pointer; }
     .graph-node text {
       font-family: Georgia, serif;
-      font-size: 11px;
-      fill: #efe4ce;
+      font-size: 11.5px;
+      fill: #f3e8d0;
       pointer-events: none;
       text-shadow: 0 1px 3px #000, 0 0 6px #000;
-    }
-    .graph-link {
-      stroke: #8c6d46;
-      stroke-opacity: 0.55;
-      stroke-width: 1.5;
-    }
-    .graph-link.highlighted {
-      stroke: #d4af37;
-      stroke-opacity: 1;
-      stroke-width: 2.5;
     }
 
     /* Field Reference Ledger */
     .ref-layout {
       display: grid;
-      grid-template-columns: 240px 1fr;
+      grid-template-columns: 250px 1fr;
       gap: 16px;
       align-items: start;
     }
@@ -360,6 +346,8 @@
       padding: 6px 8px;
       border-radius: 4px;
       font-weight: normal;
+      display: block;
+      width: 100%;
     }
     .ref-nav-item:hover, .ref-nav-item.active {
       background: #33291f;
@@ -380,7 +368,7 @@
       margin-top: 12px;
     }
 
-    /* Slide-Over Drawer (Dossier Reader & Report Writer) */
+    /* Slide-Over Drawer */
     #drawer {
       display: none;
       position: fixed;
@@ -417,8 +405,8 @@
 
     .wiki-link {
       color: #e6be4a;
-      background: rgba(212, 175, 55, 0.12);
-      border: 1px solid rgba(212, 175, 55, 0.45);
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid rgba(212, 175, 55, 0.5);
       border-radius: 3px;
       padding: 0 4px;
       font-weight: bold;
@@ -427,13 +415,13 @@
       font-size: inherit;
     }
     .wiki-link:hover {
-      background: rgba(212, 175, 55, 0.25);
+      background: rgba(212, 175, 55, 0.28);
       text-decoration: underline;
     }
-    .wiki-link.ghost {
-      color: #b5a68e;
-      background: rgba(181, 166, 142, 0.08);
-      border-style: dashed;
+    .wiki-link.defining-prompt {
+      color: #f3d58d;
+      background: rgba(140, 45, 25, 0.28);
+      border: 1px dashed #d4af37;
     }
 
     .backlinks-box {
@@ -461,7 +449,6 @@
     }
     .backlink-chip:hover { border-color: #d4af37; color: #d4af37; }
 
-    /* Report Writer Form & [[Autocomplete]] */
     .form-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -475,7 +462,7 @@
     }
     .form-field.full { grid-column: 1 / -1; }
     .form-field label { font-size: 0.74rem; color: #cbb99b; }
-    .form-field textarea { min-height: 110px; resize: vertical; line-height: 1.45; }
+    .form-field textarea { min-height: 115px; resize: vertical; line-height: 1.45; }
 
     #autocomplete-menu {
       display: none;
@@ -505,7 +492,6 @@
     }
     .ac-tag { font-size: 0.68rem; color: #a8987e; }
 
-    /* Leaflet Popup Dark Theme */
     .leaflet-popup-content-wrapper, .leaflet-popup-tip {
       background: #221c16;
       color: #e8dec8;
@@ -518,7 +504,7 @@
 <div id="auth-gate">
   <form class="auth-box" onsubmit="unlockEditor(event)">
     <h2>Classified Ledger Access</h2>
-    <p>Enter your clearance key to access the Bohemia intelligence map, dossiers, report writer, mind map, and review queue.</p>
+    <p>Enter your clearance key to access the Bohemia intelligence map, dossiers, report writer, mind map, field reference, and review queue.</p>
     <input id="editor-key-input" type="password" placeholder="Clearance key..." required autofocus />
     <button type="submit" class="active" style="justify-content:center; padding:7px;">Enter Ledger</button>
   </form>
@@ -615,7 +601,7 @@
     </div>
   </section>
 
-  <!-- 2. DOSSIERS VIEW (All reports + unpinned notes + clickable [[links]]) -->
+  <!-- 2. DOSSIERS VIEW -->
   <section id="view-dossiers" class="view-pane scroll-view">
     <div class="view-toolbar">
       <h2>Dossiers &amp; Field Reports</h2>
@@ -641,7 +627,7 @@
     <div id="dossiers-list" class="dossier-grid"></div>
   </section>
 
-  <!-- 3. MIND MAP VIEW (Connections across reports & concepts) -->
+  <!-- 3. MIND MAP VIEW -->
   <section id="view-mindmap" class="view-pane">
     <div class="view-toolbar" style="margin-bottom:0; padding:10px 16px; background:#1c1713;">
       <h2>Connectivity Mind Map</h2>
@@ -665,7 +651,7 @@
           <option value="Top Secret">Top Secret</option>
         </select>
         <label style="font-size:0.78rem; color:#cbb99b; display:inline-flex; align-items:center; gap:4px;">
-          <input id="mm-show-ghosts" type="checkbox" checked onchange="renderMindMap()" /> Concept / Unwritten Nodes
+          <input id="mm-show-ghosts" type="checkbox" checked onchange="renderMindMap()" /> Unwritten Topic Nodes
         </label>
         <button onclick="clearMindMapFocus()">Clear Focus</button>
       </div>
@@ -678,25 +664,26 @@
   <!-- 4. FIELD REFERENCE VIEW -->
   <section id="view-reference" class="view-pane scroll-view">
     <div class="view-toolbar">
-      <h2>Field Reference — Factions, Classification &amp; Notes</h2>
+      <h2>Field Reference</h2>
       <div class="filter-strip">
         <select id="ref-topic-filter" onchange="renderReference()">
           <option value="ALL">All Topics</option>
-          <option value="Factions">Factions</option>
-          <option value="Classification">Classification</option>
-          <option value="Procedures">Procedures</option>
+          <option value="Guides">Guides</option>
+          <option value="Reference">Reference</option>
+          <option value="Archive">Archive</option>
         </select>
+        <button class="gold-btn" onclick="openReferenceEditor()">+ New Reference Entry</button>
       </div>
     </div>
     <div class="ref-layout">
       <div id="ref-index" class="ref-index"></div>
       <div id="ref-reader" class="ref-reader">
-        <p style="color:#b5a68e;">Select a reference entry on the left to read.</p>
+        <p style="color:#b5a68e;">Select a reference entry on the left, or click + New Reference Entry to publish one.</p>
       </div>
     </div>
   </section>
 
-  <!-- 5. REVIEW QUEUE VIEW (Informant submissions awaiting approval) -->
+  <!-- 5. REVIEW QUEUE VIEW -->
   <section id="view-queue" class="view-pane scroll-view">
     <div class="view-toolbar">
       <h2>Pending Review Backlog</h2>
@@ -707,7 +694,6 @@
 
 </div>
 
-<!-- SLIDE-OVER DRAWER (Reads Dossiers with [[links]] & Backlinks, or runs Report Writer) -->
 <aside id="drawer">
   <div class="drawer-head">
     <h3 id="drawer-title">Dossier</h3>
@@ -716,7 +702,6 @@
   <div id="drawer-body" class="drawer-body"></div>
 </aside>
 
-<!-- FLOATING [[HYPERLINK]] AUTOCOMPLETE MENU -->
 <div id="autocomplete-menu"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -809,6 +794,7 @@
   let trendChartInstance = null, categoryChartInstance = null;
   let focusedNodeId = null;
   let selectedRefId = null;
+  let lastMapEvents = [];
   const markersLayer = L.layerGroup();
 
   const map = L.map("map", {
@@ -818,6 +804,12 @@
     zoomSnap: 0.25
   });
   markersLayer.addTo(map);
+
+  window.addEventListener("resize", () => {
+    if (document.getElementById("view-mindmap").classList.contains("active")) {
+      renderMindMap();
+    }
+  });
 
   // =========================================================
   // VIEW & DRAWER NAVIGATION
@@ -835,7 +827,7 @@
     } else if (viewName === "dossiers") {
       renderDossiers();
     } else if (viewName === "mindmap") {
-      renderMindMap();
+      setTimeout(() => renderMindMap(), 30);
     } else if (viewName === "reference") {
       renderReference();
     } else if (viewName === "queue") {
@@ -855,7 +847,7 @@
   }
 
   // =========================================================
-  // NORMALIZATION, [[LINKS]] & BACKLINKS
+  // NORMALIZATION, [[LINKS]], PARENT NOTES & BACKLINKS
   // =========================================================
 
   function normalizeKey(text) {
@@ -865,6 +857,14 @@
     else if (s.length > 3 && s.endsWith("es") && !s.endsWith("ses")) s = s.slice(0, -2);
     else if (s.length > 3 && s.endsWith("s") && !s.endsWith("ss")) s = s.slice(0, -1);
     return s;
+  }
+
+  function toTitleCase(str) {
+    return String(str || "")
+      .trim()
+      .split(/\s+/)
+      .map(w => w ? w[0].toUpperCase() + w.slice(1) : "")
+      .join(" ");
   }
 
   function getApprovedReports() {
@@ -892,8 +892,36 @@
       if (target) {
         return `<button type="button" class="wiki-link" onclick="openDossierById('${escapeAttr(target.id)}')">${label}</button>`;
       }
-      return `<button type="button" class="wiki-link ghost" title="Concept / Unwritten Dossier" onclick="focusMindMapOnConcept('${escapeAttr(label)}')">${label}</button>`;
+      // Clicking an uncreated topic/entity opens a defining parent note for it instead of a new unrelated note
+      return `<button type="button" class="wiki-link defining-prompt" title="Create defining note for '${escapeAttr(label)}'" onclick="openDefiningNote('${escapeAttr(label)}')">${label}</button>`;
     });
+  }
+
+  function openDefiningNote(rawTopic) {
+    const cleanTitle = toTitleCase(rawTopic);
+    const mentions = getApprovedReports().filter(r => {
+      const combined = [r.description, r.involved, r.suspects].join(" ");
+      return [...combined.matchAll(/\[\[([^\]]+)\]\]/g)].some(m => normalizeKey(m[1]) === normalizeKey(rawTopic));
+    });
+
+    const mentionChips = mentions.length
+      ? mentions.map(m => `<span class="backlink-chip" onclick="openDossierById('${escapeAttr(m.id)}')">${escapeHtml(m.title)} (${escapeHtml(m.id)})</span>`).join("")
+      : `<span style="font-size:0.78rem; color:#9c8c74;">No reports yet.</span>`;
+
+    openReportWriter({
+      title: cleanTitle,
+      type: "Other",
+      region: "",
+      y: "",
+      x: "",
+      classification: "Confidential",
+      description: ""
+    }, `Create Parent Note: ${cleanTitle}`, `
+      <div class="backlinks-box" style="margin-top:0; padding-top:0; border-top:none; margin-bottom:6px;">
+        <h4>Reports Already Mentioning [[${escapeHtml(rawTopic)}]]</h4>
+        <div>${mentionChips}</div>
+      </div>
+    `);
   }
 
   function getBacklinksForReport(report) {
@@ -910,7 +938,7 @@
     });
   }
 
-  function openDossierById(id, editMode = false) {
+  function openDossierById(id) {
     const r = reportsData.find(item => String(item.id) === String(id));
     if (!r) return;
 
@@ -918,8 +946,8 @@
     const hasCoords = r.y !== "" && r.y !== null && r.x !== "" && r.x !== null && !isNaN(Number(r.y)) && !isNaN(Number(r.x));
 
     const locateBtn = hasCoords
-      ? `<button onclick="jumpToMapPin('${escapeAttr(r.region || "Trosky")}', ${Number(r.y)}, ${Number(r.x)}, '${escapeAttr(r.id)}')">Locate on Map</button>`
-      : `<span style="font-size:0.76rem; color:#a8987e;">No map pin (Unpinned Dossier)</span>`;
+      ? `<button onclick="jumpToMapPin('${escapeAttr(r.region || "Trosky")}', ${Number(r.y)}, ${Number(r.x)})">Locate on Map</button>`
+      : `<span style="font-size:0.76rem; color:#a8987e;">Unpinned Note</span>`;
 
     const backlinksHtml = backlinks.length
       ? backlinks.map(b => `<span class="backlink-chip" onclick="openDossierById('${escapeAttr(b.id)}')">${escapeHtml(b.title)} (${escapeHtml(b.id)})</span>`).join("")
@@ -962,7 +990,7 @@
     openDrawer(`${r.id} — Dossier`, html);
   }
 
-  function jumpToMapPin(region, y, x, id) {
+  function jumpToMapPin(region, y, x) {
     closeDrawer();
     switchView("map");
     if (region && MAPS[region] && region !== currentRegion) {
@@ -973,25 +1001,26 @@
   }
 
   // =========================================================
-  // REPORT WRITER (Map Pin OR Standalone Unpinned Dossier)
+  // REPORT WRITER
   // =========================================================
 
-  function openReportWriter(preset = {}) {
+  function openReportWriter(preset = {}, customHeading = "", topBannerHtml = "") {
     const isEdit = Boolean(preset && preset.id);
-    const defaultRegion = preset.region || currentRegion || "Trosky";
+    const defaultRegion = preset.region !== undefined ? preset.region : currentRegion;
     const yVal = preset.y !== undefined && preset.y !== null ? preset.y : "";
     const xVal = preset.x !== undefined && preset.x !== null ? preset.x : "";
 
     const html = `
+      ${topBannerHtml}
       <form id="report-writer-form" onsubmit="saveReportForm(event, '${escapeAttr(preset.id || "")}')" style="display:flex; flex-direction:column; gap:8px;">
         <div style="font-size:0.78rem; color:#cbb99b; background:#1b1612; padding:7px 9px; border-radius:4px; border:1px solid #443627;">
-          Leave <strong>Y</strong> and <strong>X</strong> blank for reports without a map pin. Type <code>[[</code> inside the report text to link another dossier or concept.
+          Leave <strong>Y</strong> and <strong>X</strong> blank for reports without a map pin. Type <code>[[</code> inside notes to link a dossier or topic.
         </div>
 
         <div class="form-grid">
           <div class="form-field full">
-            <label>Report Title</label>
-            <input id="rw-title" value="${escapeAttr(preset.title || "")}" placeholder="e.g., Nighthawks or Millrace Dead Drop" required />
+            <label>Title</label>
+            <input id="rw-title" value="${escapeAttr(preset.title || "")}" placeholder="e.g., Gold, Nighthawks, or Millrace Drop" required />
           </div>
 
           <div class="form-field">
@@ -1013,7 +1042,7 @@
             <select id="rw-region">
               <option value="Trosky" ${defaultRegion === "Trosky" ? "selected" : ""}>Trosky</option>
               <option value="Kuttenberg" ${defaultRegion === "Kuttenberg" ? "selected" : ""}>Kuttenberg</option>
-              <option value="" ${defaultRegion === "" ? "selected" : ""}>General / Unassigned</option>
+              <option value="" ${defaultRegion === "" ? "selected" : ""}>Unassigned / General</option>
             </select>
           </div>
 
@@ -1023,12 +1052,12 @@
           </div>
 
           <div class="form-field">
-            <label>Y Coordinate (Optional)</label>
+            <label>Y Coordinate</label>
             <input id="rw-y" type="number" value="${escapeAttr(yVal)}" placeholder="Blank if unpinned" />
           </div>
 
           <div class="form-field">
-            <label>X Coordinate (Optional)</label>
+            <label>X Coordinate</label>
             <input id="rw-x" type="number" value="${escapeAttr(xVal)}" placeholder="Blank if unpinned" />
           </div>
 
@@ -1075,8 +1104,8 @@
           </div>
 
           <div class="form-field full">
-            <label>Report Notes (type [[ to link dossiers)</label>
-            <textarea id="rw-desc" oninput="handleWikiAutocomplete(this)" onkeydown="handleAutocompleteKey(event, this)" placeholder="Write findings here. Type [[ to link reports or concepts...">${escapeHtml(preset.description || "")}</textarea>
+            <label>Notes (type [[ to link)</label>
+            <textarea id="rw-desc" oninput="handleWikiAutocomplete(this)" onkeydown="handleAutocompleteKey(event, this)" placeholder="Write definitions or report notes. Type [[ to link...">${escapeHtml(preset.description || "")}</textarea>
           </div>
         </div>
 
@@ -1085,7 +1114,7 @@
         </button>
       </form>
     `;
-    openDrawer(isEdit ? `Edit ${preset.id}` : "Report Writer", html);
+    openDrawer(customHeading || (isEdit ? `Edit ${preset.id}` : "Report Writer"), html);
   }
 
   async function saveReportForm(e, existingId) {
@@ -1131,14 +1160,14 @@
       closeDrawer();
       setTimeout(loadLedgerData, 1000);
     } catch (err) {
-      alert("Unable to save report. Verify your clearance key and script URL.");
+      alert("Unable to save report.");
       btn.disabled = false;
       btn.textContent = existingId ? "Save Changes" : "Publish Report";
     }
   }
 
   // =========================================================
-  // [[AUTOCOMPLETE]] INSIDE REPORT WRITER
+  // [[AUTOCOMPLETE]]
   // =========================================================
 
   let acMatches = [];
@@ -1172,7 +1201,7 @@
       const k = normalizeKey(ed.target_title);
       if (!seenKeys.has(k)) {
         seenKeys.add(k);
-        candidates.push({ label: ed.target_title, kind: ed.is_ghost ? "Concept" : "Dossier" });
+        candidates.push({ label: ed.target_title, kind: ed.resolved_target_id ? "Dossier" : "Topic" });
       }
     });
 
@@ -1202,7 +1231,6 @@
   function handleAutocompleteKey(e, textarea) {
     const menu = document.getElementById("autocomplete-menu");
     if (!menu.classList.contains("open") || !acMatches.length) return;
-
     if (e.key === "ArrowDown") {
       e.preventDefault();
       acSelectedIndex = (acSelectedIndex + 1) % acMatches.length;
@@ -1349,8 +1377,6 @@
     const days = mode === "7D" ? 7 : 30;
     return d.getTime() >= Date.now() - (days * 24 * 60 * 60 * 1000);
   }
-
-  let lastMapEvents = [];
 
   function renderMapMarkers() {
     markersLayer.clearLayers();
@@ -1540,7 +1566,7 @@
   }
 
   // =========================================================
-  // MIND MAP VIEW (Force-like interactive graph with filters)
+  // MIND MAP VIEW (Explicit visible lines + node/topic edges)
   // =========================================================
 
   function clearMindMapFocus() {
@@ -1560,19 +1586,7 @@
     switchView("mindmap");
   }
 
-  function renderMindMap() {
-    const svg = document.getElementById("mindmap-canvas");
-    const width = svg.clientWidth || 900;
-    const height = svg.clientHeight || 560;
-    const tf = document.getElementById("mm-time").value;
-    const hopsMode = document.getElementById("mm-hops").value;
-    const clFilter = document.getElementById("mm-class").value;
-    const showGhosts = document.getElementById("mm-show-ghosts").checked;
-
-    const approved = getApprovedReports()
-      .filter(r => matchesTimeframe(r, tf))
-      .filter(r => clFilter === "ALL" || (r.classification || "Confidential") === clFilter);
-
+  function collectEdgesFromApproved(approved, showGhosts) {
     const allowedIds = new Set(approved.map(r => r.id));
     const nodesMap = new Map();
     const rawLinks = [];
@@ -1588,18 +1602,49 @@
       });
     });
 
+    // Build edges both from backend edgesData AND directly from [[links]] in approved reports
+    approved.forEach(r => {
+      const combined = [r.description, r.involved, r.suspects].join("\n");
+      const matches = [...combined.matchAll(/\[\[([^\]]+)\]\]/g)];
+      matches.forEach(m => {
+        const rawLabel = m[1].trim();
+        const norm = normalizeKey(rawLabel);
+        if (!norm) return;
+        const targetDossier = findReportByRef(rawLabel);
+        if (targetDossier) {
+          if (allowedIds.has(targetDossier.id) && targetDossier.id !== r.id) {
+            rawLinks.push({ source: r.id, target: targetDossier.id });
+          }
+        } else if (showGhosts) {
+          const cId = "CONCEPT:" + norm;
+          if (!nodesMap.has(cId)) {
+            nodesMap.set(cId, {
+              id: cId,
+              label: toTitleCase(rawLabel),
+              kind: "concept",
+              color: "#9a8462",
+              degree: 0
+            });
+          }
+          rawLinks.push({ source: r.id, target: cId });
+        }
+      });
+    });
+
+    // Also include any resolved edges from edgesData if present
     edgesData.forEach(ed => {
       if (!allowedIds.has(ed.source_id)) return;
-      const targetReport = ed.resolved_target_id ? findReportByRef(ed.resolved_target_id) : findReportByRef(ed.target_label);
-      if (targetReport) {
-        if (!allowedIds.has(targetReport.id)) return;
-        rawLinks.push({ source: ed.source_id, target: targetReport.id });
-      } else if (showGhosts) {
+      const targetDossier = ed.resolved_target_id ? findReportByRef(ed.resolved_target_id) : findReportByRef(ed.target_label);
+      if (targetDossier) {
+        if (allowedIds.has(targetDossier.id) && targetDossier.id !== ed.source_id) {
+          rawLinks.push({ source: ed.source_id, target: targetDossier.id });
+        }
+      } else if (showGhosts && ed.target_label) {
         const cId = "CONCEPT:" + normalizeKey(ed.target_key || ed.target_label);
         if (!nodesMap.has(cId)) {
           nodesMap.set(cId, {
             id: cId,
-            label: ed.target_label,
+            label: toTitleCase(ed.target_label),
             kind: "concept",
             color: "#9a8462",
             degree: 0
@@ -1609,19 +1654,37 @@
       }
     });
 
-    // Deduplicate undirected links
-    const linkPairSet = new Set();
+    const pairSet = new Set();
     const links = [];
     rawLinks.forEach(l => {
-      if (l.source === l.target) return;
+      if (!nodesMap.has(l.source) || !nodesMap.has(l.target) || l.source === l.target) return;
       const key = [l.source, l.target].sort().join("--");
-      if (!linkPairSet.has(key)) {
-        linkPairSet.add(key);
+      if (!pairSet.has(key)) {
+        pairSet.add(key);
         links.push({ source: l.source, target: l.target });
-        if (nodesMap.has(l.source)) nodesMap.get(l.source).degree += 1;
-        if (nodesMap.has(l.target)) nodesMap.get(l.target).degree += 1;
+        nodesMap.get(l.source).degree += 1;
+        nodesMap.get(l.target).degree += 1;
       }
     });
+
+    return { nodesMap, links };
+  }
+
+  function renderMindMap() {
+    const svg = document.getElementById("mindmap-canvas");
+    const width = Math.max(svg.clientWidth || window.innerWidth, 400);
+    const height = Math.max(svg.clientHeight || (window.innerHeight - 120), 320);
+
+    const tf = document.getElementById("mm-time").value;
+    const hopsMode = document.getElementById("mm-hops").value;
+    const clFilter = document.getElementById("mm-class").value;
+    const showGhosts = document.getElementById("mm-show-ghosts").checked;
+
+    const approved = getApprovedReports()
+      .filter(r => matchesTimeframe(r, tf))
+      .filter(r => clFilter === "ALL" || (r.classification || "Confidential") === clFilter);
+
+    const { nodesMap, links } = collectEdgesFromApproved(approved, showGhosts);
 
     let visibleNodes = Array.from(nodesMap.values());
     let visibleLinks = links;
@@ -1652,31 +1715,30 @@
       visibleLinks = links.filter(l => visited.has(l.source) && visited.has(l.target));
     }
 
-    // Arrange nodes cleanly in a radial / clustered layout and relax gently
     const cx = width / 2;
     const cy = height / 2;
-    const radius = Math.min(width, height) * 0.34;
+    const baseRadius = Math.min(width, height) * 0.32;
+
     visibleNodes.forEach((n, i) => {
       const angle = (2 * Math.PI * i) / Math.max(visibleNodes.length, 1);
-      const ringScale = n.id === focusedNodeId ? 0 : (0.55 + (i % 3) * 0.25);
-      n.x = cx + Math.cos(angle) * radius * ringScale;
-      n.y = cy + Math.sin(angle) * radius * ringScale;
+      const ring = n.id === focusedNodeId ? 0 : (0.55 + (i % 3) * 0.24);
+      n.x = cx + Math.cos(angle) * baseRadius * ring;
+      n.y = cy + Math.sin(angle) * baseRadius * ring;
     });
 
     const nodeById = new Map(visibleNodes.map(n => [n.id, n]));
 
-    // Simple spring/repulsion relaxation ticks
-    for (let iter = 0; iter < 65; iter++) {
+    for (let iter = 0; iter < 70; iter++) {
       for (let i = 0; i < visibleNodes.length; i++) {
         for (let j = i + 1; j < visibleNodes.length; j++) {
           const a = visibleNodes[i], b = visibleNodes[j];
           let dx = b.x - a.x, dy = b.y - a.y;
           const dist = Math.max(Math.hypot(dx, dy), 1);
-          const repulse = 2600 / (dist * dist);
-          const fx = (dx / dist) * repulse;
-          const fy = (dy / dist) * repulse;
-          a.x -= fx; a.y -= fy;
-          b.x += fx; b.y += fy;
+          const repulse = 3000 / (dist * dist);
+          a.x -= (dx / dist) * repulse;
+          a.y -= (dy / dist) * repulse;
+          b.x += (dx / dist) * repulse;
+          b.y += (dy / dist) * repulse;
         }
       }
       visibleLinks.forEach(l => {
@@ -1684,33 +1746,40 @@
         if (!a || !b) return;
         const dx = b.x - a.x, dy = b.y - a.y;
         const dist = Math.max(Math.hypot(dx, dy), 1);
-        const pull = (dist - 125) * 0.04;
-        const fx = (dx / dist) * pull;
-        const fy = (dy / dist) * pull;
-        a.x += fx; a.y += fy;
-        b.x -= fx; b.y -= fy;
+        const pull = (dist - 135) * 0.045;
+        a.x += (dx / dist) * pull;
+        a.y += (dy / dist) * pull;
+        b.x -= (dx / dist) * pull;
+        b.y -= (dy / dist) * pull;
       });
       visibleNodes.forEach(n => {
         n.x += (cx - n.x) * 0.015;
         n.y += (cy - n.y) * 0.015;
-        n.x = Math.max(70, Math.min(width - 70, n.x));
+        n.x = Math.max(75, Math.min(width - 75, n.x));
         n.y = Math.max(55, Math.min(height - 55, n.y));
       });
     }
 
     const ns = "http://www.w3.org/2000/svg";
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     svg.innerHTML = "";
+
+    const linksGroup = document.createElementNS(ns, "g");
+    const nodesGroup = document.createElementNS(ns, "g");
 
     visibleLinks.forEach(l => {
       const a = nodeById.get(l.source), b = nodeById.get(l.target);
       if (!a || !b) return;
+      const isHi = focusedNodeId && (a.id === focusedNodeId || b.id === focusedNodeId);
       const line = document.createElementNS(ns, "line");
       line.setAttribute("x1", a.x);
       line.setAttribute("y1", a.y);
       line.setAttribute("x2", b.x);
       line.setAttribute("y2", b.y);
-      line.setAttribute("class", "graph-link" + (focusedNodeId && (a.id === focusedNodeId || b.id === focusedNodeId) ? " highlighted" : ""));
-      svg.appendChild(line);
+      line.setAttribute("stroke", isHi ? "#e6be4a" : "#9c7b50");
+      line.setAttribute("stroke-opacity", isHi ? "1" : "0.75");
+      line.setAttribute("stroke-width", isHi ? "2.6" : "1.8");
+      linksGroup.appendChild(line);
     });
 
     visibleNodes.forEach(n => {
@@ -1718,7 +1787,7 @@
       g.setAttribute("class", "graph-node");
       g.setAttribute("transform", `translate(${n.x}, ${n.y})`);
 
-      const r = Math.min(18, 8 + n.degree * 2.2);
+      const r = Math.min(18, 9 + n.degree * 2);
       if (n.kind === "dossier") {
         const rect = document.createElementNS(ns, "rect");
         rect.setAttribute("x", -r);
@@ -1742,25 +1811,30 @@
 
       const txt = document.createElementNS(ns, "text");
       txt.setAttribute("x", 0);
-      txt.setAttribute("y", r + 13);
+      txt.setAttribute("y", r + 14);
       txt.setAttribute("text-anchor", "middle");
       txt.textContent = n.label;
       g.appendChild(txt);
 
       g.addEventListener("click", () => {
         focusedNodeId = n.id;
-        if (!n.id.startsWith("CONCEPT:")) {
+        if (n.id.startsWith("CONCEPT:")) {
+          openDefiningNote(n.label);
+        } else {
           openDossierById(n.id);
         }
         renderMindMap();
       });
 
-      svg.appendChild(g);
+      nodesGroup.appendChild(g);
     });
+
+    svg.appendChild(linksGroup);
+    svg.appendChild(nodesGroup);
   }
 
   // =========================================================
-  // FIELD REFERENCE VIEW
+  // FIELD REFERENCE VIEW + CREATE/EDIT REFERENCE ENTRY
   // =========================================================
 
   function renderReference() {
@@ -1771,7 +1845,7 @@
 
     if (!docs.length) {
       idxEl.innerHTML = `<span style="font-size:0.8rem; color:#a8987e; padding:6px;">No entries in this topic.</span>`;
-      readerEl.innerHTML = `<p style="color:#b5a68e;">No reference entries available.</p>`;
+      readerEl.innerHTML = `<p style="color:#b5a68e;">No reference entries yet. Click <strong>+ New Reference Entry</strong> to publish one.</p>`;
       return;
     }
 
@@ -1789,8 +1863,14 @@
     const activeDoc = docs.find(d => d.doc_id === selectedRefId) || docs[0];
     readerEl.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <span class="badge" style="background:#322920; border:1px solid #8c6d46; color:#d4af37;">${escapeHtml(activeDoc.topic || "Reference")}</span>
-        <span style="font-size:0.78rem; color:#b5a68e;">Updated: ${escapeHtml(activeDoc.updated_at || "N/A")}</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="badge" style="background:#322920; border:1px solid #8c6d46; color:#d4af37;">${escapeHtml(activeDoc.topic || "Reference")}</span>
+          <span class="badge" style="background:#262019; border:1px solid #554433;">${escapeHtml(activeDoc.min_tier || "classified")}</span>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span style="font-size:0.78rem; color:#b5a68e;">Updated: ${escapeHtml(activeDoc.updated_at || "N/A")}</span>
+          <button type="button" onclick="openReferenceEditor(${JSON.stringify(activeDoc).replace(/"/g, "&quot;")})">Edit</button>
+        </div>
       </div>
       <h3 style="font-size:1.25rem; color:#f4ead3; margin-top:8px;">${escapeHtml(activeDoc.title || "Untitled")}</h3>
       <div class="ref-body">${renderLinkedTextHtml(activeDoc.body || "")}</div>
@@ -1802,8 +1882,85 @@
     renderReference();
   }
 
+  function openReferenceEditor(doc = {}) {
+    const isEdit = Boolean(doc && doc.doc_id);
+    const html = `
+      <form onsubmit="saveReferenceEntry(event, '${escapeAttr(doc.doc_id || "")}')" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="form-field">
+          <label>Title</label>
+          <input id="ref-title" value="${escapeAttr(doc.title || "")}" placeholder="e.g., Colors & Heraldry Key or Classification Guide" required />
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Topic</label>
+            <select id="ref-topic">
+              ${["Guides", "Reference", "Archive"].map(t =>
+                `<option value="${t}" ${(doc.topic || "Reference") === t ? "selected" : ""}>${t}</option>`
+              ).join("")}
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label>Minimum Access Tier</label>
+            <select id="ref-tier">
+              ${["public", "informant", "classified"].map(tr =>
+                `<option value="${tr}" ${(doc.min_tier || "classified") === tr ? "selected" : ""}>${tr}</option>`
+              ).join("")}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>Body</label>
+          <textarea id="ref-body" style="min-height:220px;" placeholder="Write reference details, keys, or guidelines..." required>${escapeHtml(doc.body || "")}</textarea>
+        </div>
+
+        <button type="submit" id="ref-submit" class="active" style="justify-content:center; padding:8px;">
+          ${isEdit ? "Update Reference Entry" : "Publish Reference Entry"}
+        </button>
+      </form>
+    `;
+    openDrawer(isEdit ? `Edit ${doc.doc_id}` : "New Reference Entry", html);
+  }
+
+  async function saveReferenceEntry(e, docId) {
+    e.preventDefault();
+    const btn = document.getElementById("ref-submit");
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+
+    const payload = {
+      tier: TIER,
+      key: clearanceKey,
+      action: "save_reference",
+      data: {
+        doc_id: docId || undefined,
+        topic: document.getElementById("ref-topic").value,
+        title: document.getElementById("ref-title").value.trim(),
+        min_tier: document.getElementById("ref-tier").value,
+        body: document.getElementById("ref-body").value
+      }
+    };
+
+    try {
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      closeDrawer();
+      setTimeout(loadLedgerData, 1000);
+    } catch (err) {
+      alert("Failed to save reference entry.");
+      btn.disabled = false;
+      btn.textContent = docId ? "Update Reference Entry" : "Publish Reference Entry";
+    }
+  }
+
   // =========================================================
-  // REVIEW QUEUE VIEW (Pending Informant Submissions)
+  // REVIEW QUEUE
   // =========================================================
 
   function renderReviewQueue() {
