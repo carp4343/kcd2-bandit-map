@@ -186,7 +186,7 @@
       border: 1px solid #8c6d46;
     }
     .report-card {
-      width: 280px;
+      width: 260px;
       max-height: 70vh;
       overflow-y: auto;
     }
@@ -220,16 +220,10 @@
     .report-meta {
       font-size: 0.8rem;
       color: #cbb99b;
-      line-height: 1.45;
-      margin: 6px 0;
+      line-height: 1.55;
+      margin: 6px 0 0;
       border-top: 1px solid #3f3326;
-      border-bottom: 1px solid #3f3326;
-      padding: 6px 0;
-    }
-    .report-desc {
-      font-size: 0.86rem;
-      line-height: 1.4;
-      margin-top: 4px;
+      padding-top: 6px;
     }
   </style>
 </head>
@@ -272,7 +266,7 @@
       <option value="Decommissioned">Decommissioned</option>
     </select>
 
-    <input id="search-box" type="text" placeholder="Search suspects, involved..." oninput="renderMarkers()" style="width: 155px;" />
+    <input id="search-box" type="text" placeholder="Search title, type, status..." oninput="renderMarkers()" style="width: 165px;" />
 
     <button onclick="resetFilters()">Reset</button>
     <button onclick="loadEvents()">Refresh</button>
@@ -573,10 +567,6 @@
     return d.toLocaleString("en-US", { year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" });
   }
 
-  function stripBrackets(text) {
-    return String(text || "").replace(/\[\[([^\]]+)\]\]/g, "$1");
-  }
-
   async function loadEvents() {
     try {
       const res = await fetch(`${SCRIPT_URL}?tier=public`);
@@ -697,7 +687,7 @@
       .filter(ev => statusFilter === "ALL" || (ev.status || "Active") === statusFilter)
       .filter(ev => {
         if (!query) return true;
-        return [ev.title, ev.type, ev.suspects, ev.involved, ev.description, ev.status, ev.confidence]
+        return [ev.title, ev.type, ev.status, ev.confidence, ev.region, ev.time_of_day]
           .join(" ").toLowerCase().includes(query);
       });
 
@@ -710,7 +700,7 @@
           <div class="report-header">
             <div class="symbol-box" style="background:${meta.color}">${getSymbolSvg(meta.symbol)}</div>
             <div>
-              <div style="font-size:0.74rem; color:#d4af37; font-weight:bold; text-transform:uppercase;">${ev.type}</div>
+              <div style="font-size:0.74rem; color:#d4af37; font-weight:bold; text-transform:uppercase;">${ev.type || "Other"}</div>
               <h3 style="font-size:0.98rem;">${ev.title || "Untitled Incident"}</h3>
             </div>
           </div>
@@ -719,11 +709,13 @@
             <span class="badge" style="background:#332b23; border:1px solid #6e583f;">${ev.status || "Active"}</span>
           </div>
           <div class="report-meta">
-            <strong>Date / Time:</strong> ${formatDisplayDate(ev.datetime)} (${ev.time_of_day || "N/A"})<br/>
-            <strong>Suspects:</strong> ${stripBrackets(ev.suspects) || "Unknown"}<br/>
-            <strong>Involved:</strong> ${stripBrackets(ev.involved) || "Unknown"}
+            <strong>Location:</strong> ${ev.region || "Unknown"} (${Math.round(ev.y)}, ${Math.round(ev.x)})<br/>
+            <strong>Type:</strong> ${ev.type || "Other"}<br/>
+            <strong>Date:</strong> ${formatDisplayDate(ev.datetime)}<br/>
+            <strong>Time of Day:</strong> ${ev.time_of_day || "Unspecified"}<br/>
+            <strong>Status:</strong> ${ev.status || "Active"}<br/>
+            <strong>Credibility:</strong> ${ev.confidence || "Unverified"}
           </div>
-          <div class="report-desc">${stripBrackets(ev.description) || ""}</div>
         </div>
       `;
       L.marker([Number(ev.y), Number(ev.x)], { icon: getCrimeDotIcon(ev.type) })
