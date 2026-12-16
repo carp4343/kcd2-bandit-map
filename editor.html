@@ -279,6 +279,22 @@
     .card-title { font-size: 0.98rem; color: #f3e8d0; font-weight: bold; }
     .card-meta { font-size: 0.76rem; color: #b9a78b; line-height: 1.4; }
     .card-excerpt { font-size: 0.84rem; color: #dfd2b8; line-height: 1.42; }
+    .card-footer-links {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px solid rgba(140, 109, 70, 0.25);
+      font-size: 0.76rem;
+    }
+    .sheet-row-link {
+      color: #d4af37;
+      text-decoration: underline;
+      font-weight: bold;
+    }
+    .sheet-row-link:hover { color: #f4d97c; }
 
     .badge {
       display: inline-block;
@@ -792,6 +808,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw5ks-fwpXmChxtg-lYLM_M1Rng2nQAqePN0JPZqeOJk733De4cwJRrK9Bbsx9eJ0yi/exec";
+  const SHEET_ID = "1m5_-9iArdCEZac6B3t226R5Jql7VBULzSFAdrDquViw";
   const TIER = "classified";
 
   let clearanceKey = sessionStorage.getItem("kcd2_classified_key") || "";
@@ -812,6 +829,18 @@
     clearanceKey = "";
     document.getElementById("editor-key-input").value = "";
     document.getElementById("auth-gate").classList.remove("unlocked");
+  }
+
+  function getSheetRowUrl(report) {
+    if (!report) return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit`;
+    if (report.sheet_url) return report.sheet_url;
+    if (report.row_url) return report.row_url;
+    const rawRow = report._row ?? report.row ?? report.rowIndex ?? report._sheetRow;
+    const rowNum = Number(rawRow);
+    if (Number.isFinite(rowNum) && rowNum >= 2) {
+      return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=0&range=A${rowNum}`;
+    }
+    return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit`;
   }
 
   const MAPS = {
@@ -1032,6 +1061,7 @@
     const isDefinition = r.type === "Definition / Topic";
     const backlinks = getBacklinksForReport(r);
     const hasCoords = r.y !== "" && r.y !== null && r.x !== "" && r.x !== null && !isNaN(Number(r.y)) && !isNaN(Number(r.x));
+    const sheetUrl = getSheetRowUrl(r);
 
     const locateBtn = hasCoords
       ? `<button onclick="jumpToMapPin('${escapeAttr(r.region || "Trosky")}', ${Number(r.y)}, ${Number(r.x)})">Locate on Map</button>`
@@ -1074,6 +1104,7 @@
         ${locateBtn}
         <button onclick="focusMindMapOnNode('${escapeAttr(r.id)}')">View in Mind Map</button>
         <button onclick="openReportWriter(${JSON.stringify(r).replace(/"/g, "&quot;")})">Edit</button>
+        <a class="btn-link sheet-row-link" href="${escapeAttr(sheetUrl)}" target="_blank" rel="noopener">Sheet Row &rarr;</a>
       </div>
 
       <div class="backlinks-box">
@@ -1648,6 +1679,7 @@
     container.innerHTML = list.map(r => {
       const isDef = r.type === "Definition / Topic";
       const hasCoords = r.y !== "" && r.y !== null && r.x !== "" && r.x !== null && !isNaN(Number(r.y)) && !isNaN(Number(r.x));
+      const sheetUrl = getSheetRowUrl(r);
       const subLine = isDef
         ? `<strong>${escapeHtml(r.id)}</strong> &bull; Definition / Topic`
         : `<strong>${escapeHtml(r.id)}</strong> &bull; ${escapeHtml(r.type || "Other")} &bull; ${hasCoords ? `${escapeHtml(r.region || "Map")} (${Math.round(r.y)}, ${Math.round(r.x)})` : "Unpinned"}<br/>Date: ${escapeHtml(r.datetime || "N/A")} &bull; Status: ${escapeHtml(r.status || "Active")}`;
@@ -1660,6 +1692,10 @@
           </div>
           <div class="card-meta">${subLine}</div>
           <div class="card-excerpt">${escapeHtml(stripBrackets(r.description || "").slice(0, 165))}${(r.description || "").length > 165 ? "..." : ""}</div>
+          <div class="card-footer-links" onclick="event.stopPropagation()">
+            <span style="color:#a8987e;">Open dossier</span>
+            <a class="sheet-row-link" href="${escapeAttr(sheetUrl)}" target="_blank" rel="noopener">Sheet Row &rarr;</a>
+          </div>
         </article>
       `;
     }).join("");
@@ -1848,7 +1884,6 @@
 
     const nodeById = new Map(visibleNodes.map(n => [n.id, n]));
 
-    // Repulsion + label/bubble collision avoidance + gentle link springs
     for (let iter = 0; iter < 140; iter++) {
       for (let i = 0; i < visibleNodes.length; i++) {
         for (let j = i + 1; j < visibleNodes.length; j++) {
@@ -2311,28 +2346,32 @@
       return;
     }
 
-    el.innerHTML = pending.map(r => `
-      <article class="dossier-card" style="cursor:default;">
-        <div class="card-top">
-          <div class="card-title">${escapeHtml(r.title || "Untitled")}</div>
-          <span class="badge status-pending">Pending</span>
-        </div>
-        <div class="card-meta">
-          <strong>${escapeHtml(r.id)}</strong> &bull; ${escapeHtml(r.type || "Other")} &bull; ${escapeHtml(r.region || "Unpinned")}<br/>
-          ${r.source_handle ? `Handle: ${escapeHtml(r.source_handle)} &bull; ` : ""}Date: ${escapeHtml(r.datetime || "N/A")}
-        </div>
-        <div class="card-excerpt">${renderLinkedTextHtml(r.description || "")}</div>
-        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:6px;">
-          <select id="q-class-${escapeAttr(r.id)}">
-            ${["Unclassified", "Internal Use Only", "Confidential", "Secret", "Top Secret"].map(c =>
-              `<option value="${c}" ${(r.classification || "Confidential") === c ? "selected" : ""}>${c}</option>`
-            ).join("")}
-          </select>
-          <button class="active" onclick="reviewAction('${escapeAttr(r.id)}', 'approve')">Approve</button>
-          <button onclick="reviewAction('${escapeAttr(r.id)}', 'reject')">Reject</button>
-        </div>
-      </article>
-    `).join("");
+    el.innerHTML = pending.map(r => {
+      const sheetUrl = getSheetRowUrl(r);
+      return `
+        <article class="dossier-card" style="cursor:default;">
+          <div class="card-top">
+            <div class="card-title">${escapeHtml(r.title || "Untitled")}</div>
+            <span class="badge status-pending">Pending</span>
+          </div>
+          <div class="card-meta">
+            <strong>${escapeHtml(r.id)}</strong> &bull; ${escapeHtml(r.type || "Other")} &bull; ${escapeHtml(r.region || "Unpinned")}<br/>
+            ${r.source_handle ? `Handle: ${escapeHtml(r.source_handle)} &bull; ` : ""}Date: ${escapeHtml(r.datetime || "N/A")}
+          </div>
+          <div class="card-excerpt">${renderLinkedTextHtml(r.description || "")}</div>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:6px;">
+            <select id="q-class-${escapeAttr(r.id)}">
+              ${["Unclassified", "Internal Use Only", "Confidential", "Secret", "Top Secret"].map(c =>
+                `<option value="${c}" ${(r.classification || "Confidential") === c ? "selected" : ""}>${c}</option>`
+              ).join("")}
+            </select>
+            <button class="active" onclick="reviewAction('${escapeAttr(r.id)}', 'approve')">Approve</button>
+            <button onclick="reviewAction('${escapeAttr(r.id)}', 'reject')">Reject</button>
+            <a class="sheet-row-link" style="margin-left:auto;" href="${escapeAttr(sheetUrl)}" target="_blank" rel="noopener">Sheet Row &rarr;</a>
+          </div>
+        </article>
+      `;
+    }).join("");
   }
 
   async function reviewAction(id, action) {
@@ -2373,7 +2412,10 @@
         document.getElementById("map-status-count").textContent = data.error;
         return;
       }
-      reportsData = data.reports || [];
+      reportsData = (data.reports || []).map((item, idx) => ({
+        ...item,
+        _row: item._row ?? item.row ?? item.rowIndex ?? (idx + 2)
+      }));
       edgesData = data.edges || [];
       referenceData = data.reference || [];
 
