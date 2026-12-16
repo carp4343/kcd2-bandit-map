@@ -311,7 +311,10 @@
       background: radial-gradient(circle at center, #221c16 0%, #120f0c 100%);
       user-select: none;
     }
-    .graph-node { cursor: grab; }
+    .graph-node {
+      cursor: grab;
+      transition: opacity 0.14s ease;
+    }
     .graph-node:active { cursor: grabbing; }
     .graph-node text {
       font-family: Georgia, serif;
@@ -319,6 +322,9 @@
       fill: #f3e8d0;
       pointer-events: none;
       text-shadow: 0 1px 3px #000, 0 0 6px #000;
+    }
+    .graph-link {
+      transition: stroke-opacity 0.14s ease, stroke-width 0.14s ease;
     }
 
     /* Field Reference Document Styling */
@@ -708,7 +714,7 @@
   <!-- 3. MIND MAP VIEW -->
   <section id="view-mindmap" class="view-pane">
     <div class="view-toolbar" style="margin-bottom:0; padding:10px 16px; background:#1c1713;">
-      <h2>Connectivity Mind Map <span style="font-size:0.74rem; color:#b5a68e; font-weight:normal;">(Drag nodes to arrange &bull; Click to inspect)</span></h2>
+      <h2>Connectivity Mind Map <span style="font-size:0.74rem; color:#b5a68e; font-weight:normal;">(Hover to isolate &bull; Drag to move &bull; Click to open)</span></h2>
       <div class="filter-strip">
         <select id="mm-time" onchange="renderMindMap()">
           <option value="ALL">All Time</option>
@@ -731,6 +737,7 @@
         <label style="font-size:0.78rem; color:#cbb99b; display:inline-flex; align-items:center; gap:4px;">
           <input id="mm-show-ghosts" type="checkbox" checked onchange="renderMindMap()" /> Unwritten Topic Nodes
         </label>
+        <button onclick="resetMindMapLayout()">Re-Layout</button>
         <button onclick="clearMindMapFocus()">Clear Focus</button>
       </div>
     </div>
@@ -848,12 +855,12 @@
     {
       label: "Intelligence & Infrastructure",
       items: [
-        { name: "Dead Drop",         color: "#2563eb", symbol: "camp" },
-        { name: "Safehouse",         color: "#1d4ed8", symbol: "camp" },
-        { name: "Sighting",          color: "#65a30d", symbol: "eye" },
-        { name: "Surveillance",      color: "#4d7c0f", symbol: "eye" },
+        { name: "Dead Drop",          color: "#2563eb", symbol: "camp" },
+        { name: "Safehouse",          color: "#1d4ed8", symbol: "camp" },
+        { name: "Sighting",           color: "#65a30d", symbol: "eye" },
+        { name: "Surveillance",       color: "#4d7c0f", symbol: "eye" },
         { name: "Definition / Topic", color: "#b48a3c", symbol: "book" },
-        { name: "Other",             color: "#71717a", symbol: "pin" }
+        { name: "Other",              color: "#71717a", symbol: "pin" }
       ]
     }
   ];
@@ -872,6 +879,7 @@
   let baseLayer = null, overlayLayer = null, zonesLayer = null;
   let trendChartInstance = null, categoryChartInstance = null;
   let focusedNodeId = null;
+  let hoveredNodeId = null;
   let selectedRefId = null;
   let lastMapEvents = [];
   const customNodeCoords = new Map();
@@ -1087,7 +1095,7 @@
   }
 
   // =========================================================
-  // REPORT WRITER (Adapts cleanly for Definition / Topic vs Incident Report)
+  // REPORT WRITER
   // =========================================================
 
   function openReportWriter(preset = {}, customHeading = "", topBannerHtml = "") {
@@ -1658,11 +1666,17 @@
   }
 
   // =========================================================
-  // MIND MAP VIEW (True Hop Depth, Spread Layout, Draggable Nodes)
+  // MIND MAP VIEW (Obsidian-style Hover Isolation + Repulsion)
   // =========================================================
+
+  function resetMindMapLayout() {
+    customNodeCoords.clear();
+    renderMindMap();
+  }
 
   function clearMindMapFocus() {
     focusedNodeId = null;
+    hoveredNodeId = null;
     renderMindMap();
   }
 
@@ -1816,16 +1830,17 @@
 
     const cx = width / 2;
     const cy = height / 2;
-    const spreadRadius = Math.min(width, height) * 0.38;
+    const spreadRadius = Math.min(width, height) * 0.4;
 
     visibleNodes.forEach((n, i) => {
+      n.r = Math.min(18, 9 + n.degree * 1.8);
       if (customNodeCoords.has(n.id)) {
         const saved = customNodeCoords.get(n.id);
         n.x = saved.x;
         n.y = saved.y;
       } else {
         const angle = (2 * Math.PI * i) / Math.max(visibleNodes.length, 1) - Math.PI / 2;
-        const factor = n.id === focusedNodeId ? 0.12 : (0.65 + (i % 3) * 0.22);
+        const factor = n.id === focusedNodeId ? 0.1 : (0.68 + (i % 3) * 0.22);
         n.x = cx + Math.cos(angle) * spreadRadius * factor;
         n.y = cy + Math.sin(angle) * spreadRadius * factor;
       }
@@ -1833,19 +1848,21 @@
 
     const nodeById = new Map(visibleNodes.map(n => [n.id, n]));
 
-    // Spread layout with strong repulsion and gentle edge pull so lines/nodes stay spaced apart
-    for (let iter = 0; iter < 110; iter++) {
+    // Repulsion + label/bubble collision avoidance + gentle link springs
+    for (let iter = 0; iter < 140; iter++) {
       for (let i = 0; i < visibleNodes.length; i++) {
         for (let j = i + 1; j < visibleNodes.length; j++) {
           const a = visibleNodes[i], b = visibleNodes[j];
-          if (customNodeCoords.has(a.id) && customNodeCoords.has(b.id)) continue;
           let dx = b.x - a.x, dy = b.y - a.y;
           const dist = Math.max(Math.hypot(dx, dy), 1);
-          const minSep = 125;
-          const repulse = dist < minSep ? ((minSep - dist) * 0.45) + (3800 / (dist * dist)) : (2400 / (dist * dist));
+          const labelPad = Math.max(a.label.length, b.label.length) * 3.2;
+          const minClearance = a.r + b.r + 95 + labelPad;
+          const inverseSq = 5500 / (dist * dist);
+          const hardPush = dist < minClearance ? ((minClearance - dist) * 0.55) : 0;
+          const force = inverseSq + hardPush;
           const ux = dx / dist, uy = dy / dist;
-          if (!customNodeCoords.has(a.id)) { a.x -= ux * repulse; a.y -= uy * repulse; }
-          if (!customNodeCoords.has(b.id)) { b.x += ux * repulse; b.y += uy * repulse; }
+          if (!customNodeCoords.has(a.id)) { a.x -= ux * force; a.y -= uy * force; }
+          if (!customNodeCoords.has(b.id)) { b.x += ux * force; b.y += uy * force; }
         }
       }
 
@@ -1854,8 +1871,8 @@
         if (!a || !b) return;
         const dx = b.x - a.x, dy = b.y - a.y;
         const dist = Math.max(Math.hypot(dx, dy), 1);
-        const idealLen = 175;
-        const pull = (dist - idealLen) * 0.025;
+        const idealLen = 190;
+        const pull = (dist - idealLen) * 0.02;
         const ux = dx / dist, uy = dy / dist;
         if (!customNodeCoords.has(a.id)) { a.x += ux * pull; a.y += uy * pull; }
         if (!customNodeCoords.has(b.id)) { b.x -= ux * pull; b.y -= uy * pull; }
@@ -1863,10 +1880,10 @@
 
       visibleNodes.forEach(n => {
         if (!customNodeCoords.has(n.id)) {
-          n.x += (cx - n.x) * 0.008;
-          n.y += (cy - n.y) * 0.008;
+          n.x += (cx - n.x) * 0.006;
+          n.y += (cy - n.y) * 0.006;
         }
-        n.x = Math.max(85, Math.min(width - 85, n.x));
+        n.x = Math.max(90, Math.min(width - 90, n.x));
         n.y = Math.max(60, Math.min(height - 65, n.y));
       });
     }
@@ -1878,22 +1895,58 @@
     const linksGroup = document.createElementNS(ns, "g");
     const nodesGroup = document.createElementNS(ns, "g");
     const lineRefs = [];
+    const nodeElems = [];
 
     visibleLinks.forEach(l => {
       const a = nodeById.get(l.source), b = nodeById.get(l.target);
       if (!a || !b) return;
-      const isHi = focusedNodeId && (a.id === focusedNodeId || b.id === focusedNodeId);
       const line = document.createElementNS(ns, "line");
+      line.setAttribute("class", "graph-link");
       line.setAttribute("x1", a.x);
       line.setAttribute("y1", a.y);
       line.setAttribute("x2", b.x);
       line.setAttribute("y2", b.y);
-      line.setAttribute("stroke", isHi ? "#e6be4a" : "#9c7b50");
-      line.setAttribute("stroke-opacity", isHi ? "1" : "0.78");
-      line.setAttribute("stroke-width", isHi ? "2.6" : "1.8");
       linksGroup.appendChild(line);
       lineRefs.push({ line, a, b });
     });
+
+    function applyVisualIsolation() {
+      const activeCenterId = hoveredNodeId || focusedNodeId;
+      const connectedIds = new Set();
+      if (activeCenterId && nodeById.has(activeCenterId)) {
+        connectedIds.add(activeCenterId);
+        visibleLinks.forEach(l => {
+          if (l.source === activeCenterId) connectedIds.add(l.target);
+          if (l.target === activeCenterId) connectedIds.add(l.source);
+        });
+      }
+
+      lineRefs.forEach(({ line, a, b }) => {
+        if (!activeCenterId) {
+          line.setAttribute("stroke", "#9c7b50");
+          line.setAttribute("stroke-opacity", "0.72");
+          line.setAttribute("stroke-width", "1.8");
+        } else if (a.id === activeCenterId || b.id === activeCenterId) {
+          line.setAttribute("stroke", "#e6be4a");
+          line.setAttribute("stroke-opacity", "1");
+          line.setAttribute("stroke-width", "2.8");
+        } else {
+          line.setAttribute("stroke", "#5a4935");
+          line.setAttribute("stroke-opacity", "0.14");
+          line.setAttribute("stroke-width", "1.2");
+        }
+      });
+
+      nodeElems.forEach(({ g, node }) => {
+        if (!activeCenterId) {
+          g.style.opacity = "1";
+        } else if (connectedIds.has(node.id)) {
+          g.style.opacity = "1";
+        } else {
+          g.style.opacity = "0.22";
+        }
+      });
+    }
 
     function refreshLinesForNode(movedNode) {
       lineRefs.forEach(({ line, a, b }) => {
@@ -1911,7 +1964,7 @@
       g.setAttribute("class", "graph-node");
       g.setAttribute("transform", `translate(${n.x}, ${n.y})`);
 
-      const r = Math.min(18, 9 + n.degree * 1.8);
+      const r = n.r;
       if (n.kind === "dossier" || n.kind === "definition") {
         const rect = document.createElementNS(ns, "rect");
         rect.setAttribute("x", -r);
@@ -1940,7 +1993,18 @@
       txt.textContent = n.label;
       g.appendChild(txt);
 
-      // Pointer drag support so nodes can be moved freely
+      g.addEventListener("pointerenter", () => {
+        hoveredNodeId = n.id;
+        applyVisualIsolation();
+      });
+
+      g.addEventListener("pointerleave", () => {
+        if (hoveredNodeId === n.id) {
+          hoveredNodeId = null;
+          applyVisualIsolation();
+        }
+      });
+
       let isDragging = false;
       let movedDistance = 0;
       let startClientX = 0, startClientY = 0;
@@ -1988,10 +2052,12 @@
       });
 
       nodesGroup.appendChild(g);
+      nodeElems.push({ g, node: n });
     });
 
     svg.appendChild(linksGroup);
     svg.appendChild(nodesGroup);
+    applyVisualIsolation();
   }
 
   // =========================================================
@@ -2043,18 +2109,14 @@
 
   function renderRichInlineHtml(text) {
     let html = escapeHtml(text || "");
-    // Images: ![alt](url)
     html = html.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+|[^\s)]+\.(?:png|jpe?g|gif|webp))\)/gi, (_, alt, src) =>
       `<img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}" loading="lazy" />`
     );
-    // Markdown links: [label](url)
     html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, lbl, url) =>
       `<a href="${escapeAttr(url)}" target="_blank" rel="noopener">${lbl}</a>`
     );
-    // Bold & italic
     html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-    // [[Dossier / Topic]] links
     html = html.replace(/\[\[([^\]]+)\]\]/g, (_, rawInner) => {
       const label = rawInner.trim();
       const target = findReportByRef(label);
