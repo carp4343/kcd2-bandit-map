@@ -248,27 +248,133 @@
     .view-toolbar {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
       margin-bottom: 14px;
       padding-bottom: 10px;
       border-bottom: 1px solid #4a3b2b;
     }
-    .view-toolbar h2 { font-size: 1.05rem; color: #d4af37; }
-    .filter-strip { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .filter-toggle {
-      font-size: 0.78rem;
-      color: #cbb99b;
+    .view-toolbar h2 { font-size: 1.05rem; color: #d4af37; padding-top: 4px; }
+    .filter-strip {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      flex: 1;
+    }
+
+    .multi-dd {
+      position: relative;
+      display: inline-block;
+    }
+    .multi-dd-btn {
+      background: #302820;
+      color: #f0e6d2;
+      border: 1px solid #6e583f;
+      padding: 5px 8px;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .multi-dd-btn:hover { background: #453a2e; }
+    .multi-dd-btn.filtered {
+      border-color: #d4af37;
+      background: #3d301d;
+      color: #f8edd2;
+    }
+    .multi-dd-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      min-width: 225px;
+      max-height: 290px;
+      overflow-y: auto;
+      background: #221c16;
+      border: 1px solid #8c6d46;
+      border-radius: 5px;
+      padding: 6px;
+      z-index: 1500;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.85);
+    }
+    .multi-dd.open .multi-dd-menu { display: block; }
+    .multi-dd-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      padding-bottom: 5px;
+      margin-bottom: 5px;
+      border-bottom: 1px solid #3f3326;
+    }
+    .multi-dd-actions button {
+      padding: 2px 6px;
+      font-size: 0.72rem;
+      font-weight: bold;
+    }
+    .multi-dd-group {
+      font-size: 0.68rem;
+      color: #b5a68e;
+      text-transform: uppercase;
+      padding: 4px 6px 2px;
+      letter-spacing: 0.3px;
+    }
+    .multi-dd-option {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 6px;
+      border-radius: 3px;
+      font-size: 0.8rem;
+      color: #e8dec8;
+      cursor: pointer;
+      user-select: none;
+    }
+    .multi-dd-option:hover { background: #33291f; }
+    .multi-dd-option input[type="checkbox"] {
+      accent-color: #d4af37;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .date-filter-group {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 4px 8px;
       background: #221c16;
-      border: 1px solid #4d3d2c;
+      border: 1px solid #5a4732;
       border-radius: 4px;
-      cursor: pointer;
-      user-select: none;
+      padding: 2px 6px;
+    }
+    .date-filter-group label {
+      font-size: 0.74rem;
+      color: #cbb99b;
+    }
+    .date-filter-group input[type="date"] {
+      padding: 2px 5px;
+      font-size: 0.78rem;
+      background: #302820;
+      border: 1px solid #6e583f;
+    }
+    .date-filter-group button {
+      padding: 2px 6px;
+      font-size: 0.74rem;
+    }
+
+    .active-filter-summary {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: #cbb99b;
+      margin-top: 2px;
     }
 
     .dossier-grid {
@@ -330,6 +436,49 @@
     .class-top-secret { background: #450a0a; color: #fecaca; border-color: #f87171; }
     .status-pending { background: #78350f; color: #fde68a; border-color: #f59e0b; }
 
+    /* Rich formatting for Dossier Drawer & Map Popups */
+    .dossier-rich-body {
+      font-size: 0.9rem;
+      line-height: 1.58;
+      color: #efe4ce;
+    }
+    .dossier-rich-body h1,
+    .dossier-rich-body h2,
+    .dossier-rich-body h3 {
+      color: #e6be4a;
+      margin: 12px 0 6px;
+      padding-bottom: 3px;
+      border-bottom: 1px solid rgba(140, 109, 70, 0.35);
+    }
+    .dossier-rich-body h1 { font-size: 1.15rem; }
+    .dossier-rich-body h2 { font-size: 1.02rem; }
+    .dossier-rich-body h3 { font-size: 0.92rem; border-bottom: none; }
+    .dossier-rich-body p { margin-bottom: 8px; }
+    .dossier-rich-body ul { margin: 4px 0 10px 20px; }
+    .dossier-rich-body li { margin-bottom: 4px; }
+    .dossier-rich-body blockquote {
+      margin: 8px 0;
+      padding: 6px 12px;
+      border-left: 3px solid #d4af37;
+      background: rgba(140, 109, 70, 0.14);
+      color: #dfd2b8;
+      font-style: italic;
+    }
+    .dossier-rich-body img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 10px 0;
+      border: 1.5px solid #8c6d46;
+      border-radius: 4px;
+      background: #14110e;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+    .dossier-rich-body a {
+      color: #e6be4a;
+      text-decoration: underline;
+    }
+
     #mindmap-layout {
       flex: 1;
       display: flex;
@@ -343,6 +492,33 @@
       display: block;
       background: radial-gradient(circle at center, #221c16 0%, #120f0c 100%);
       user-select: none;
+      cursor: grab;
+    }
+    #mindmap-canvas.panning { cursor: grabbing; }
+    .mm-zoom-controls {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      background: rgba(29, 24, 19, 0.94);
+      border: 1px solid #8c6d46;
+      border-radius: 5px;
+      padding: 5px 7px;
+      z-index: 25;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.7);
+    }
+    .mm-zoom-controls button {
+      padding: 3px 8px;
+      font-size: 0.78rem;
+    }
+    .mm-zoom-readout {
+      font-size: 0.76rem;
+      color: #dfd2b8;
+      min-width: 44px;
+      text-align: center;
+      font-weight: bold;
     }
     .graph-node {
       cursor: grab;
@@ -351,10 +527,10 @@
     .graph-node:active { cursor: grabbing; }
     .graph-node text {
       font-family: Georgia, serif;
-      font-size: 11.5px;
-      fill: #f3e8d0;
+      font-size: 12px;
+      fill: #f6ede0;
       pointer-events: none;
-      text-shadow: 0 1px 3px #000, 0 0 6px #000;
+      text-shadow: 0 1px 2px #000;
     }
     .graph-link {
       transition: stroke-opacity 0.14s ease, stroke-width 0.14s ease;
@@ -577,7 +753,7 @@
     }
     .form-field.full { grid-column: 1 / -1; }
     .form-field label { font-size: 0.74rem; color: #cbb99b; }
-    .form-field textarea { min-height: 115px; resize: vertical; line-height: 1.45; }
+    .form-field textarea { min-height: 150px; resize: vertical; line-height: 1.45; }
 
     #autocomplete-menu {
       display: none;
@@ -722,43 +898,45 @@
     <div class="view-toolbar">
       <h2>Dossiers &amp; Definitions</h2>
       <div class="filter-strip">
-        <select id="dos-location-filter" onchange="renderDossiers()">
-          <option value="ALL">All Entries</option>
-          <option value="MAPPED">Map Pins Only</option>
-          <option value="UNPINNED">Unpinned / Definitions</option>
-        </select>
-        <select id="dos-class-filter" onchange="renderDossiers()">
-          <option value="ALL">All Clearances</option>
-          <option value="Unclassified">Unclassified</option>
-          <option value="Internal Use Only">Internal Use Only</option>
-          <option value="Confidential">Confidential</option>
-          <option value="Secret">Secret</option>
-          <option value="Top Secret">Top Secret</option>
-        </select>
-        <select id="dos-type-filter" onchange="renderDossiers()"></select>
-
-        <select id="dos-exclude-type" onchange="renderDossiers()" title="Hide a specific entry type">
-          <option value="NONE">Exclude Type: None</option>
-        </select>
-        <select id="dos-exclude-class" onchange="renderDossiers()" title="Hide a specific clearance">
-          <option value="NONE">Exclude Clearance: None</option>
-          <option value="Unclassified">Hide Unclassified</option>
-          <option value="Internal Use Only">Hide Internal Use Only</option>
-          <option value="Confidential">Hide Confidential</option>
-          <option value="Secret">Hide Secret</option>
-          <option value="Top Secret">Hide Top Secret</option>
+        <select id="dos-location-filter" onchange="renderDossiers()" title="Filter by pin state">
+          <option value="ALL">Pins: All</option>
+          <option value="MAPPED">Pins: Mapped Only</option>
+          <option value="UNPINNED">Pins: Unpinned Only</option>
         </select>
 
-        <label class="filter-toggle">
-          <input id="dos-hide-defs" type="checkbox" onchange="renderDossiers()" /> Hide Definitions
-        </label>
-        <label class="filter-toggle">
-          <input id="dos-hide-unclass" type="checkbox" onchange="renderDossiers()" /> Hide Unclassified
-        </label>
+        <div id="dos-types-dd" class="multi-dd">
+          <button type="button" id="dos-types-btn" class="multi-dd-btn" onclick="toggleMultiDropdown('dos-types-dd', event)">
+            Types: All &#9662;
+          </button>
+          <div id="dos-types-menu" class="multi-dd-menu" onclick="event.stopPropagation()"></div>
+        </div>
 
-        <input id="dos-search" type="text" placeholder="Search dossiers..." oninput="renderDossiers()" style="width:165px;" />
-        <button onclick="resetDossierFilters()">Reset</button>
-        <button class="gold-btn" onclick="openReportWriter()">+ New Entry</button>
+        <div id="dos-class-dd" class="multi-dd">
+          <button type="button" id="dos-class-btn" class="multi-dd-btn" onclick="toggleMultiDropdown('dos-class-dd', event)">
+            Clearances: All &#9662;
+          </button>
+          <div id="dos-class-menu" class="multi-dd-menu" onclick="event.stopPropagation()"></div>
+        </div>
+
+        <div class="date-filter-group" title="Show entries on a specific calendar date">
+          <label for="dos-date-exact">Date:</label>
+          <input id="dos-date-exact" type="date" onchange="renderDossiers()" />
+          <button type="button" onclick="clearExactDate()" title="Clear selected date">&times;</button>
+        </div>
+
+        <select id="dos-date-sort" onchange="renderDossiers()" title="Sort by date">
+          <option value="NONE">Sort: Default</option>
+          <option value="DESC">Date: Newest First</option>
+          <option value="ASC">Date: Oldest First</option>
+        </select>
+
+        <input id="dos-search" type="text" placeholder="Search title, notes, [[links]]..." oninput="renderDossiers()" style="width:175px;" />
+        <button type="button" onclick="resetDossierFilters()">Reset</button>
+        <button type="button" class="gold-btn" onclick="openReportWriter()">+ New Entry</button>
+      </div>
+      <div class="active-filter-summary">
+        <span id="dos-count-label"></span>
+        <span id="dos-active-chips"></span>
       </div>
     </div>
     <div id="dossiers-list" class="dossier-grid"></div>
@@ -767,7 +945,7 @@
   <!-- 3. MIND MAP VIEW -->
   <section id="view-mindmap" class="view-pane">
     <div class="view-toolbar" style="margin-bottom:0; padding:10px 16px; background:#1c1713;">
-      <h2>Connectivity Mind Map <span style="font-size:0.74rem; color:#b5a68e; font-weight:normal;">(Hover to isolate &bull; Drag to move &bull; Click to open)</span></h2>
+      <h2>Connectivity Mind Map <span style="font-size:0.74rem; color:#b5a68e; font-weight:normal;">(Scroll to zoom &bull; Drag canvas to pan &bull; Drag node to move &bull; Click node to open)</span></h2>
       <div class="filter-strip">
         <select id="mm-time" onchange="renderMindMap()">
           <option value="ALL">All Time</option>
@@ -796,6 +974,12 @@
     </div>
     <div id="mindmap-layout">
       <svg id="mindmap-canvas"></svg>
+      <div class="mm-zoom-controls" aria-label="Mind Map Zoom Controls">
+        <button type="button" onclick="stepMindMapZoom(-0.18)" title="Zoom out">&minus;</button>
+        <span id="mm-zoom-label" class="mm-zoom-readout">100%</span>
+        <button type="button" onclick="stepMindMapZoom(0.18)" title="Zoom in">+</button>
+        <button type="button" onclick="resetMindMapPanZoom()" title="Reset zoom and pan">Reset View</button>
+      </div>
     </div>
   </section>
 
@@ -853,7 +1037,6 @@
   };
   const TIER = "classified";
 
-  // Never persist or auto-restore clearance keys across page loads
   try { sessionStorage.removeItem("kcd2_classified_key"); } catch (_) {}
   let clearanceKey = "";
   let isAuthenticated = false;
@@ -931,6 +1114,16 @@
   let lastMapEvents = [];
   const customNodeCoords = new Map();
   const markersLayer = L.layerGroup();
+
+  const CLEARANCE_OPTIONS = [
+    "Unclassified",
+    "Internal Use Only",
+    "Confidential",
+    "Secret",
+    "Top Secret"
+  ];
+  let selectedDossierTypes = new Set();
+  let selectedDossierClasses = new Set();
 
   function clearAllLedgerState() {
     isAuthenticated = false;
@@ -1080,6 +1273,10 @@
     }
   });
 
+  document.addEventListener("click", () => {
+    document.querySelectorAll(".multi-dd.open").forEach(dd => dd.classList.remove("open"));
+  });
+
   // =========================================================
   // VIEW & DRAWER NAVIGATION
   // =========================================================
@@ -1120,7 +1317,7 @@
   }
 
   // =========================================================
-  // NORMALIZATION, [[LINKS]], PARENT NOTES & BACKLINKS
+  // NORMALIZATION, [[LINKS]], RICH FORMATTING & BACKLINKS
   // =========================================================
 
   function normalizeKey(text) {
@@ -1153,14 +1350,17 @@
     return approved.find(r => normalizeKey(r.title) === norm) || null;
   }
 
-  function renderLinkedTextHtml(text) {
-    if (!text) return "";
-    const escaped = String(text)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-
-    return escaped.replace(/\[\[([^\]]+)\]\]/g, (_, rawInner) => {
+  function renderRichInlineHtml(text) {
+    let html = escapeHtml(text || "");
+    html = html.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+|[^\s)]+\.(?:png|jpe?g|gif|webp))\)/gi, (_, alt, src) =>
+      `<img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}" loading="lazy" />`
+    );
+    html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, lbl, url) =>
+      `<a href="${escapeAttr(url)}" target="_blank" rel="noopener">${lbl}</a>`
+    );
+    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    html = html.replace(/\[\[([^\]]+)\]\]/g, (_, rawInner) => {
       const label = rawInner.trim();
       const target = findReportByRef(label);
       if (target) {
@@ -1168,6 +1368,60 @@
       }
       return `<button type="button" class="wiki-link defining-prompt" title="Create definition note for '${escapeAttr(label)}'" onclick="openDefiningNote('${escapeAttr(label)}')">${label}</button>`;
     });
+    return html;
+  }
+
+  function renderRichDocumentHtml(bodyText) {
+    const lines = String(bodyText || "").split(/\r?\n/);
+    let out = "";
+    let inList = false;
+
+    const closeList = () => {
+      if (inList) {
+        out += "</ul>";
+        inList = false;
+      }
+    };
+
+    lines.forEach(rawLine => {
+      const line = rawLine.trim();
+      if (!line) {
+        closeList();
+        return;
+      }
+      if (line.startsWith("### ")) {
+        closeList();
+        out += `<h3>${renderRichInlineHtml(line.slice(4))}</h3>`;
+      } else if (line.startsWith("## ")) {
+        closeList();
+        out += `<h2>${renderRichInlineHtml(line.slice(3))}</h2>`;
+      } else if (line.startsWith("# ")) {
+        closeList();
+        out += `<h1>${renderRichInlineHtml(line.slice(2))}</h1>`;
+      } else if (line.startsWith("> ")) {
+        closeList();
+        out += `<blockquote>${renderRichInlineHtml(line.slice(2))}</blockquote>`;
+      } else if (/^[-*]\s+/.test(line)) {
+        if (!inList) {
+          out += "<ul>";
+          inList = true;
+        }
+        out += `<li>${renderRichInlineHtml(line.replace(/^[-*]\s+/, ""))}</li>`;
+      } else if (/^!\[([^\]]*)\]\(([^)]+)\)$/.test(line)) {
+        closeList();
+        out += renderRichInlineHtml(line);
+      } else {
+        closeList();
+        out += `<p>${renderRichInlineHtml(rawLine)}</p>`;
+      }
+    });
+
+    closeList();
+    return out;
+  }
+
+  function renderLinkedTextHtml(text) {
+    return renderRichDocumentHtml(text);
   }
 
   function openDefiningNote(rawTopic) {
@@ -1189,7 +1443,7 @@
       y: "",
       x: "",
       classification: "Confidential",
-      description: ""
+      description: `## Overview\n\n\n## Key Notes\n- `
     }, `Define [[${cleanTitle}]]`, `
       <div class="backlinks-box" style="margin-top:0; padding-top:0; border-top:none; margin-bottom:6px;">
         <h4>Reports Mentioning [[${escapeHtml(rawTopic)}]]</h4>
@@ -1232,14 +1486,14 @@
 
     const metaBlock = isDefinition
       ? `<div style="font-size:0.8rem; color:#cbb99b; border-top:1px solid #3f3326; border-bottom:1px solid #3f3326; padding:7px 0;">
-           <strong>Definition / Topic Entry</strong> &bull; Updated: ${escapeHtml(r.datetime || "N/A")}
+           <strong>Permanent Reference / Topic Entry</strong> &bull; Updated: ${escapeHtml(extractIsoDate(r.datetime) || r.datetime || "N/A")}
          </div>`
       : `<div style="font-size:0.8rem; color:#cbb99b; line-height:1.5; border-top:1px solid #3f3326; border-bottom:1px solid #3f3326; padding:8px 0;">
            <strong>Region:</strong> ${escapeHtml(r.region || "Unassigned")} &bull;
-           <strong>Date:</strong> ${escapeHtml(r.datetime || "N/A")} (${escapeHtml(r.time_of_day || "N/A")})<br/>
+           <strong>Date:</strong> ${escapeHtml(extractIsoDate(r.datetime) || r.datetime || "N/A")} (${escapeHtml(r.time_of_day || "N/A")})<br/>
            <strong>Confidence:</strong> ${escapeHtml(r.confidence || "Unverified")}<br/>
-           <strong>Suspects:</strong> ${renderLinkedTextHtml(r.suspects || "None recorded")}<br/>
-           <strong>Involved:</strong> ${renderLinkedTextHtml(r.involved || "None recorded")}
+           <strong>Suspects:</strong> ${renderRichInlineHtml(r.suspects || "None recorded")}<br/>
+           <strong>Involved:</strong> ${renderRichInlineHtml(r.involved || "None recorded")}
            ${r.source_handle ? `<br/><strong>Handle:</strong> ${escapeHtml(r.source_handle)}` : ""}
          </div>`;
 
@@ -1255,8 +1509,8 @@
 
       ${metaBlock}
 
-      <div style="font-size:0.9rem; line-height:1.55; color:#efe4ce;">
-        ${renderLinkedTextHtml(r.description || "")}
+      <div class="dossier-rich-body">
+        ${renderRichDocumentHtml(r.description || "")}
       </div>
 
       <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
@@ -1285,7 +1539,7 @@
   }
 
   // =========================================================
-  // REPORT WRITER
+  // REPORT WRITER (WITH FORMATTING & IMAGE ATTACHMENTS)
   // =========================================================
 
   function openReportWriter(preset = {}, customHeading = "", topBannerHtml = "") {
@@ -1303,7 +1557,7 @@
         <div class="form-grid">
           <div class="form-field full">
             <label>Title</label>
-            <input id="rw-title" value="${escapeAttr(preset.title || "")}" placeholder="e.g., Gold, Nighthawks, or Millrace Drop" required />
+            <input id="rw-title" value="${escapeAttr(preset.title || "")}" placeholder="e.g., Troskowitz, Nighthawks, or Millrace Drop" required />
           </div>
 
           <div class="form-field">
@@ -1314,7 +1568,7 @@
           <div class="form-field">
             <label>Classification</label>
             <select id="rw-class">
-              ${["Unclassified", "Internal Use Only", "Confidential", "Secret", "Top Secret"].map(c =>
+              ${CLEARANCE_OPTIONS.map(c =>
                 `<option value="${c}" ${(preset.classification || "Confidential") === c ? "selected" : ""}>${c}</option>`
               ).join("")}
             </select>
@@ -1389,8 +1643,19 @@
           </div>
 
           <div class="form-field full">
-            <label id="rw-desc-label">${isDef ? "Definition & Key Notes (type [[ to link)" : "Report Notes (type [[ to link)"}</label>
-            <textarea id="rw-desc" oninput="handleWikiAutocomplete(this)" onkeydown="handleAutocompleteKey(event, this)" placeholder="Write definitions or report details. Type [[ to link...">${escapeHtml(preset.description || "")}</textarea>
+            <label id="rw-desc-label">${isDef ? "Reference Notes & Formatting (type [[ to link)" : "Report Notes, Attachments & Formatting (type [[ to link)"}</label>
+            <div class="editor-toolbar">
+              <button type="button" onclick="insertEditorSnippet('rw-desc', '## ', '')">H2</button>
+              <button type="button" onclick="insertEditorSnippet('rw-desc', '### ', '')">H3</button>
+              <button type="button" onclick="insertEditorSnippet('rw-desc', '**', '**')">Bold</button>
+              <button type="button" onclick="insertEditorSnippet('rw-desc', '*', '*')">Italic</button>
+              <button type="button" onclick="insertEditorSnippet('rw-desc', '- ', '')">Bullet</button>
+              <button type="button" onclick="insertEditorSnippet('rw-desc', '> ', '')">Quote</button>
+              <button type="button" onclick="insertEditorSnippet('rw-desc', '[[', ']]')">[[Link]]</button>
+              <button type="button" onclick="promptEditorLink('rw-desc')">Link</button>
+              <button type="button" onclick="promptEditorImage('rw-desc')">+ Image</button>
+            </div>
+            <textarea id="rw-desc" oninput="handleWikiAutocomplete(this)" onkeydown="handleAutocompleteKey(event, this)" placeholder="Use ## Headings, **bold**, *italic*, - bullets, > quotes, [[links]], or + Image for screenshots/maps...">${escapeHtml(preset.description || "")}</textarea>
           </div>
         </div>
 
@@ -1402,6 +1667,36 @@
     openDrawer(customHeading || (isEdit ? `Edit ${preset.id}` : (isDef ? "New Definition" : "Report Writer")), html);
   }
 
+  function insertEditorSnippet(textareaId, prefix, suffix) {
+    const ta = document.getElementById(textareaId);
+    if (!ta) return;
+    const start = ta.selectionStart, end = ta.selectionEnd;
+    const selected = ta.value.slice(start, end) || "text";
+    const inserted = prefix + selected + suffix;
+    ta.value = ta.value.slice(0, start) + inserted + ta.value.slice(end);
+    ta.focus();
+    ta.setSelectionRange(start + prefix.length, start + prefix.length + selected.length);
+  }
+
+  function promptEditorLink(textareaId) {
+    const url = prompt("Enter URL (https://...):");
+    if (!url) return;
+    const label = prompt("Link label:", "Source") || "Source";
+    insertEditorSnippet(textareaId, `[${label}](${url.trim()})`, "");
+  }
+
+  function promptEditorImage(textareaId) {
+    const url = prompt("Enter image URL or relative path (screenshot, map, diagram):");
+    if (!url) return;
+    const caption = prompt("Caption / alt text:", "Attached Image") || "Attached Image";
+    const ta = document.getElementById(textareaId);
+    if (!ta) return;
+    const snippet = `\n![${caption}](${url.trim()})\n`;
+    const pos = ta.selectionStart;
+    ta.value = ta.value.slice(0, pos) + snippet + ta.value.slice(pos);
+    ta.focus();
+  }
+
   function toggleDefinitionFields() {
     const typeVal = document.getElementById("rw-type")?.value;
     const extra = document.getElementById("incident-extra-fields");
@@ -1410,7 +1705,7 @@
     const isDef = typeVal === "Definition / Topic";
     extra.style.display = isDef ? "none" : "grid";
     if (descLabel) {
-      descLabel.textContent = isDef ? "Definition & Key Notes (type [[ to link)" : "Report Notes (type [[ to link)";
+      descLabel.textContent = isDef ? "Reference Notes & Formatting (type [[ to link)" : "Report Notes, Attachments & Formatting (type [[ to link)";
     }
   }
 
@@ -1703,14 +1998,14 @@
     filtered.forEach(r => {
       const sheetUrl = getSheetRowUrl(r, "Reports");
       const popupHtml = `
-        <div style="width:265px;">
+        <div style="width:270px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
             <span class="badge ${classBadgeCss(r.classification)}">${escapeHtml(r.classification || "Confidential")}</span>
             <span style="font-size:0.74rem; color:#d4af37; font-weight:bold;">${escapeHtml(r.type || "Other")}</span>
           </div>
           <h3 style="font-size:0.98rem; color:#f4ead3; margin-bottom:5px;">${escapeHtml(r.title || "Untitled")}</h3>
-          <div style="font-size:0.82rem; line-height:1.42; color:#dfd2b8; max-height:110px; overflow-y:auto;">
-            ${renderLinkedTextHtml(r.description || "")}
+          <div class="dossier-rich-body" style="font-size:0.8rem; max-height:130px; overflow-y:auto;">
+            ${renderRichDocumentHtml(r.description || "")}
           </div>
           <div style="display:flex; gap:6px; margin-top:8px;">
             <button type="button" style="flex:1; justify-content:center;" onclick="openDossierById('${escapeAttr(r.id)}')">
@@ -1818,33 +2113,161 @@
   }
 
   // =========================================================
-  // DOSSIERS VIEW
+  // DOSSIERS MULTI-SELECT, DATE FILTER & SORTING
   // =========================================================
+
+  function buildMultiDropdownMenus() {
+    const typesMenu = document.getElementById("dos-types-menu");
+    typesMenu.innerHTML = `
+      <div class="multi-dd-actions">
+        <button type="button" onclick="selectAllDossierTypes()">All Types</button>
+        <button type="button" onclick="clearDossierTypes()">Clear</button>
+      </div>
+      ${CRIME_GROUPS.map(g => `
+        <div class="multi-dd-group">${escapeHtml(g.label)}</div>
+        ${g.items.map(it => `
+          <label class="multi-dd-option">
+            <input type="checkbox" class="dos-type-cb" value="${escapeAttr(it.name)}" onchange="onDossierTypeToggle(this)" />
+            <span style="width:9px; height:9px; border-radius:50%; background:${it.color}; display:inline-block; flex-shrink:0;"></span>
+            <span>${escapeHtml(it.name)}</span>
+          </label>
+        `).join("")}
+      `).join("")}
+    `;
+
+    const classMenu = document.getElementById("dos-class-menu");
+    classMenu.innerHTML = `
+      <div class="multi-dd-actions">
+        <button type="button" onclick="selectAllDossierClasses()">All</button>
+        <button type="button" onclick="clearDossierClasses()">Clear</button>
+      </div>
+      ${CLEARANCE_OPTIONS.map(c => `
+        <label class="multi-dd-option">
+          <input type="checkbox" class="dos-class-cb" value="${escapeAttr(c)}" onchange="onDossierClassToggle(this)" />
+          <span>${escapeHtml(c)}</span>
+        </label>
+      `).join("")}
+    `;
+  }
+
+  function toggleMultiDropdown(ddId, e) {
+    e.stopPropagation();
+    const target = document.getElementById(ddId);
+    const wasOpen = target.classList.contains("open");
+    document.querySelectorAll(".multi-dd.open").forEach(dd => dd.classList.remove("open"));
+    if (!wasOpen) target.classList.add("open");
+  }
+
+  function onDossierTypeToggle(cb) {
+    if (cb.checked) selectedDossierTypes.add(cb.value);
+    else selectedDossierTypes.delete(cb.value);
+    syncMultiDropdownButtons();
+    renderDossiers();
+  }
+
+  function selectAllDossierTypes() {
+    selectedDossierTypes.clear();
+    CRIME_GROUPS.forEach(g => g.items.forEach(it => selectedDossierTypes.add(it.name)));
+    document.querySelectorAll(".dos-type-cb").forEach(cb => { cb.checked = true; });
+    syncMultiDropdownButtons();
+    renderDossiers();
+  }
+
+  function clearDossierTypes() {
+    selectedDossierTypes.clear();
+    document.querySelectorAll(".dos-type-cb").forEach(cb => { cb.checked = false; });
+    syncMultiDropdownButtons();
+    renderDossiers();
+  }
+
+  function onDossierClassToggle(cb) {
+    if (cb.checked) selectedDossierClasses.add(cb.value);
+    else selectedDossierClasses.delete(cb.value);
+    syncMultiDropdownButtons();
+    renderDossiers();
+  }
+
+  function selectAllDossierClasses() {
+    selectedDossierClasses = new Set(CLEARANCE_OPTIONS);
+    document.querySelectorAll(".dos-class-cb").forEach(cb => { cb.checked = true; });
+    syncMultiDropdownButtons();
+    renderDossiers();
+  }
+
+  function clearDossierClasses() {
+    selectedDossierClasses.clear();
+    document.querySelectorAll(".dos-class-cb").forEach(cb => { cb.checked = false; });
+    syncMultiDropdownButtons();
+    renderDossiers();
+  }
+
+  function syncMultiDropdownButtons() {
+    const tBtn = document.getElementById("dos-types-btn");
+    if (tBtn) {
+      if (selectedDossierTypes.size === 0) {
+        tBtn.textContent = "Types: All ▾";
+        tBtn.classList.remove("filtered");
+      } else if (selectedDossierTypes.size === 1) {
+        tBtn.textContent = `Type: ${Array.from(selectedDossierTypes)[0]} ▾`;
+        tBtn.classList.add("filtered");
+      } else {
+        tBtn.textContent = `Types (${selectedDossierTypes.size}) ▾`;
+        tBtn.classList.add("filtered");
+      }
+    }
+
+    const cBtn = document.getElementById("dos-class-btn");
+    if (cBtn) {
+      if (selectedDossierClasses.size === 0) {
+        cBtn.textContent = "Clearances: All ▾";
+        cBtn.classList.remove("filtered");
+      } else if (selectedDossierClasses.size === 1) {
+        cBtn.textContent = `${Array.from(selectedDossierClasses)[0]} ▾`;
+        cBtn.classList.add("filtered");
+      } else {
+        cBtn.textContent = `Clearances (${selectedDossierClasses.size}) ▾`;
+        cBtn.classList.add("filtered");
+      }
+    }
+  }
+
+  function clearExactDate() {
+    document.getElementById("dos-date-exact").value = "";
+    renderDossiers();
+  }
+
+  function extractIsoDate(val) {
+    if (!val) return "";
+    const str = String(val).trim();
+    const isoMatch = str.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (isoMatch) return isoMatch[1];
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return "";
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
 
   function resetDossierFilters() {
     document.getElementById("dos-location-filter").value = "ALL";
-    document.getElementById("dos-class-filter").value = "ALL";
-    document.getElementById("dos-type-filter").value = "ALL";
-    document.getElementById("dos-exclude-type").value = "NONE";
-    document.getElementById("dos-exclude-class").value = "NONE";
-    document.getElementById("dos-hide-defs").checked = false;
-    document.getElementById("dos-hide-unclass").checked = false;
+    selectedDossierTypes.clear();
+    document.querySelectorAll(".dos-type-cb").forEach(cb => { cb.checked = false; });
+    selectedDossierClasses.clear();
+    document.querySelectorAll(".dos-class-cb").forEach(cb => { cb.checked = false; });
+    syncMultiDropdownButtons();
+    document.getElementById("dos-date-exact").value = "";
+    document.getElementById("dos-date-sort").value = "NONE";
     document.getElementById("dos-search").value = "";
     renderDossiers();
   }
 
   function renderDossiers() {
     if (!isAuthenticated) return;
+    const approved = getApprovedReports();
     const locFilter = document.getElementById("dos-location-filter").value;
-    const clFilter = document.getElementById("dos-class-filter").value;
-    const tpFilter = document.getElementById("dos-type-filter").value;
-    const exType = document.getElementById("dos-exclude-type")?.value || "NONE";
-    const exClass = document.getElementById("dos-exclude-class")?.value || "NONE";
-    const hideDefs = document.getElementById("dos-hide-defs")?.checked || false;
-    const hideUnclass = document.getElementById("dos-hide-unclass")?.checked || false;
+    const exactDate = document.getElementById("dos-date-exact").value;
+    const sortMode = document.getElementById("dos-date-sort").value;
     const q = document.getElementById("dos-search").value.trim().toLowerCase();
 
-    const list = getApprovedReports()
+    let list = approved
       .filter(r => {
         const hasCoords = r.y !== "" && r.y !== null && r.x !== "" && r.x !== null && !isNaN(Number(r.y)) && !isNaN(Number(r.x));
         if (locFilter === "MAPPED") return hasCoords;
@@ -1852,23 +2275,51 @@
         return true;
       })
       .filter(r => {
-        const cls = r.classification || "Confidential";
-        if (clFilter !== "ALL" && cls !== clFilter) return false;
-        if (hideUnclass && cls === "Unclassified") return false;
-        if (exClass !== "NONE" && cls === exClass) return false;
-        return true;
+        if (selectedDossierTypes.size === 0) return true;
+        return selectedDossierTypes.has(r.type || "Other");
       })
       .filter(r => {
-        if (tpFilter !== "ALL" && r.type !== tpFilter) return false;
-        if (hideDefs && r.type === "Definition / Topic") return false;
-        if (exType !== "NONE" && r.type === exType) return false;
-        return true;
+        if (selectedDossierClasses.size === 0) return true;
+        return selectedDossierClasses.has(r.classification || "Confidential");
+      })
+      .filter(r => {
+        if (!exactDate) return true;
+        return extractIsoDate(r.datetime) === exactDate;
       })
       .filter(r => {
         if (!q) return true;
-        return [r.id, r.title, r.type, r.region, r.suspects, r.involved, r.description]
+        return [r.id, r.title, r.type, r.region, r.suspects, r.involved, r.description, r.classification, r.datetime]
           .join(" ").toLowerCase().includes(q);
       });
+
+    if (sortMode === "ASC" || sortMode === "DESC") {
+      const dir = sortMode === "ASC" ? 1 : -1;
+      list = [...list].sort((a, b) => {
+        const da = extractIsoDate(a.datetime);
+        const db = extractIsoDate(b.datetime);
+        if (!da && !db) return 0;
+        if (!da) return 1;
+        if (!db) return -1;
+        if (da === db) return 0;
+        return da < db ? -1 * dir : 1 * dir;
+      });
+    }
+
+    const countEl = document.getElementById("dos-count-label");
+    if (countEl) {
+      countEl.textContent = `Showing ${list.length} of ${approved.length} approved entries`;
+    }
+
+    const chipsEl = document.getElementById("dos-active-chips");
+    if (chipsEl) {
+      const activeParts = [];
+      if (locFilter !== "ALL") activeParts.push(locFilter === "MAPPED" ? "Mapped Pins" : "Unpinned");
+      if (selectedDossierTypes.size > 0) activeParts.push(`Types: ${Array.from(selectedDossierTypes).join(", ")}`);
+      if (selectedDossierClasses.size > 0) activeParts.push(`Clearance: ${Array.from(selectedDossierClasses).join(", ")}`);
+      if (exactDate) activeParts.push(`On ${exactDate}`);
+      if (sortMode !== "NONE") activeParts.push(sortMode === "ASC" ? "Oldest → Newest" : "Newest → Oldest");
+      chipsEl.textContent = activeParts.length ? `Active filters: ${activeParts.join(" • ")}` : "";
+    }
 
     const container = document.getElementById("dossiers-list");
     if (!list.length) {
@@ -1880,9 +2331,11 @@
       const isDef = r.type === "Definition / Topic";
       const hasCoords = r.y !== "" && r.y !== null && r.x !== "" && r.x !== null && !isNaN(Number(r.y)) && !isNaN(Number(r.x));
       const sheetUrl = getSheetRowUrl(r, "Reports");
+      const dateStr = extractIsoDate(r.datetime) || r.datetime || "N/A";
+      const hasImage = /!\[[^\]]*\]\([^)]+\)/.test(r.description || "");
       const subLine = isDef
-        ? `<strong>${escapeHtml(r.id)}</strong> &bull; Definition / Topic`
-        : `<strong>${escapeHtml(r.id)}</strong> &bull; ${escapeHtml(r.type || "Other")} &bull; ${hasCoords ? `${escapeHtml(r.region || "Map")} (${Math.round(r.y)}, ${Math.round(r.x)})` : "Unpinned"}<br/>Date: ${escapeHtml(r.datetime || "N/A")} &bull; Status: ${escapeHtml(r.status || "Active")}`;
+        ? `<strong>${escapeHtml(r.id)}</strong> &bull; Definition / Topic &bull; ${escapeHtml(dateStr)}${hasImage ? " &bull; [Media]" : ""}`
+        : `<strong>${escapeHtml(r.id)}</strong> &bull; ${escapeHtml(r.type || "Other")} &bull; ${hasCoords ? `${escapeHtml(r.region || "Map")} (${Math.round(r.y)}, ${Math.round(r.x)})` : "Unpinned"}${hasImage ? " &bull; [Media]" : ""}<br/>Date: ${escapeHtml(dateStr)} &bull; Status: ${escapeHtml(r.status || "Active")}`;
 
       return `
         <article class="dossier-card" onclick="openDossierById('${escapeAttr(r.id)}')">
@@ -1891,7 +2344,7 @@
             <span class="badge ${classBadgeCss(r.classification)}">${escapeHtml(r.classification || "Confidential")}</span>
           </div>
           <div class="card-meta">${subLine}</div>
-          <div class="card-excerpt">${escapeHtml(stripBrackets(r.description || "").slice(0, 165))}${(r.description || "").length > 165 ? "..." : ""}</div>
+          <div class="card-excerpt">${escapeHtml(stripFormattingSyntax(r.description || "").slice(0, 165))}${(r.description || "").length > 165 ? "..." : ""}</div>
           <div class="card-footer-links" onclick="event.stopPropagation()">
             <span style="color:#a8987e;">Open dossier</span>
             <a class="sheet-row-link" href="${escapeAttr(sheetUrl)}" target="_blank" rel="noopener">Sheet Row &rarr;</a>
@@ -1902,27 +2355,87 @@
   }
 
   // =========================================================
-  // MIND MAP VIEW
+  // MIND MAP VIEW (CALM INTERACTION + ZOOM & PAN)
   // =========================================================
 
-  let mindMapAnimFrame = null;
-  let activeDraggedNodeId = null;
+  let mmScale = 1.0;
+  let mmPanX = 0;
+  let mmPanY = 0;
+  let mmViewportGroup = null;
+  let mmCanvasInitialized = false;
 
-  function stopMindMapSimulation() {
-    if (mindMapAnimFrame !== null) {
-      cancelAnimationFrame(mindMapAnimFrame);
-      mindMapAnimFrame = null;
+  function applyMindMapTransform() {
+    if (mmViewportGroup) {
+      mmViewportGroup.setAttribute("transform", `translate(${mmPanX}, ${mmPanY}) scale(${mmScale})`);
+    }
+    const label = document.getElementById("mm-zoom-label");
+    if (label) {
+      label.textContent = `${Math.round(mmScale * 100)}%`;
     }
   }
 
+  function stepMindMapZoom(delta) {
+    mmScale = Math.max(0.35, Math.min(2.4, Number((mmScale + delta).toFixed(2))));
+    applyMindMapTransform();
+  }
+
+  function resetMindMapPanZoom() {
+    mmScale = 1.0;
+    mmPanX = 0;
+    mmPanY = 0;
+    applyMindMapTransform();
+  }
+
+  function initMindMapViewportInteractions(svg) {
+    if (mmCanvasInitialized) return;
+    mmCanvasInitialized = true;
+
+    svg.addEventListener("wheel", (ev) => {
+      ev.preventDefault();
+      const factor = ev.deltaY < 0 ? 0.1 : -0.1;
+      stepMindMapZoom(factor);
+    }, { passive: false });
+
+    let isPanning = false;
+    let panStartX = 0;
+    let panStartY = 0;
+
+    svg.addEventListener("pointerdown", (ev) => {
+      if (ev.target.closest(".graph-node")) return;
+      isPanning = true;
+      panStartX = ev.clientX;
+      panStartY = ev.clientY;
+      svg.classList.add("panning");
+      svg.setPointerCapture(ev.pointerId);
+    });
+
+    svg.addEventListener("pointermove", (ev) => {
+      if (!isPanning) return;
+      mmPanX += ev.clientX - panStartX;
+      mmPanY += ev.clientY - panStartY;
+      panStartX = ev.clientX;
+      panStartY = ev.clientY;
+      applyMindMapTransform();
+    });
+
+    const endPan = (ev) => {
+      if (!isPanning) return;
+      isPanning = false;
+      svg.classList.remove("panning");
+      try { svg.releasePointerCapture(ev.pointerId); } catch (_) {}
+    };
+
+    svg.addEventListener("pointerup", endPan);
+    svg.addEventListener("pointercancel", endPan);
+  }
+
   function resetMindMapLayout() {
-    stopMindMapSimulation();
     customNodeCoords.clear();
+    resetMindMapPanZoom();
     renderMindMap();
   }
 
   function clearMindMapFocus() {
-    stopMindMapSimulation();
     focusedNodeId = null;
     hoveredNodeId = null;
     renderMindMap();
@@ -1936,7 +2449,6 @@
     focusedNodeId = target.id;
     hoveredNodeId = null;
 
-    // Ensure filters don't hide the focused note
     const tfEl = document.getElementById("mm-time");
     const clEl = document.getElementById("mm-class");
     if (tfEl && !matchesTimeframe(target, tfEl.value)) tfEl.value = "ALL";
@@ -2095,9 +2607,10 @@
 
   function renderMindMap() {
     if (!isAuthenticated) return;
-    stopMindMapSimulation();
 
     const svg = document.getElementById("mindmap-canvas");
+    initMindMapViewportInteractions(svg);
+
     const width = Math.max(svg.clientWidth || window.innerWidth, 450);
     const height = Math.max(svg.clientHeight || (window.innerHeight - 120), 340);
 
@@ -2163,8 +2676,8 @@
     }
 
     const groupKeys = Array.from(groupMap.keys());
-    const ringRx = Math.max(120, width * 0.28);
-    const ringRy = Math.max(100, height * 0.25);
+    const ringRx = Math.max(135, width * 0.3);
+    const ringRy = Math.max(110, height * 0.27);
     const groupCenters = new Map();
 
     groupKeys.forEach((gk, idx) => {
@@ -2172,7 +2685,7 @@
       if (groupKeys.length === 1) {
         groupCenters.set(gk, { x: cx, y: cy });
       } else if (idx === 0 && members.length >= Math.ceil(visibleNodes.length * 0.45)) {
-        groupCenters.set(gk, { x: cx - width * 0.06, y: cy });
+        groupCenters.set(gk, { x: cx - width * 0.05, y: cy });
       } else {
         const angle = (2 * Math.PI * idx) / groupKeys.length - Math.PI / 2;
         groupCenters.set(gk, {
@@ -2183,7 +2696,7 @@
     });
 
     visibleNodes.forEach((n, i) => {
-      n.r = Math.min(17, 8.5 + n.degree * 1.6);
+      n.r = Math.min(16, 8 + n.degree * 1.4);
       const gk = nodeToGroup.get(n.id);
       const gc = groupCenters.get(gk) || { x: cx, y: cy };
       n.groupKey = gk;
@@ -2195,79 +2708,50 @@
       } else {
         const members = groupMap.get(gk) || [n.id];
         const localIdx = Math.max(0, members.indexOf(n.id));
-        const localRadius = Math.min(155, 34 + Math.sqrt(members.length) * 28);
-        const angle = (2 * Math.PI * localIdx) / Math.max(members.length, 1) + (i * 0.14);
+        const localRadius = Math.min(175, 42 + Math.sqrt(members.length) * 32);
+        const angle = (2 * Math.PI * localIdx) / Math.max(members.length, 1) + (i * 0.16);
         n.x = gc.x + Math.cos(angle) * localRadius;
         n.y = gc.y + Math.sin(angle) * localRadius;
       }
     });
 
-    // If a focused node exists and hasn't been manually dragged, bias it toward center
-    const focusedNode = visibleNodes.find(n => n.id === focusedNodeId);
-    if (focusedNode && !customNodeCoords.has(focusedNode.id)) {
-      focusedNode.x = cx;
-      focusedNode.y = cy;
-    }
-
     const nodeById = new Map(visibleNodes.map(n => [n.id, n]));
 
-    function stepSimulation({ pinnedId = null, stiffness = 0.042, anchorPull = 0.024, stepScale = 1.0 } = {}) {
+    // Initial layout relaxation only for unlocked nodes
+    for (let iter = 0; iter < 120; iter++) {
       for (let i = 0; i < visibleNodes.length; i++) {
         for (let j = i + 1; j < visibleNodes.length; j++) {
           const a = visibleNodes[i], b = visibleNodes[j];
-          let dx = b.x - a.x, dy = b.y - a.y;
+          const dx = b.x - a.x, dy = b.y - a.y;
           const dist = Math.max(Math.hypot(dx, dy), 1);
-          const sameGroup = a.groupKey === b.groupKey;
-          const labelPad = Math.max(a.label.length, b.label.length) * 2.6;
-          const minClearance = a.r + b.r + (sameGroup ? 64 : 98) + labelPad;
-          const repStrength = sameGroup ? 2900 : 5400;
-          const inverseSq = repStrength / (dist * dist);
-          const hardPush = dist < minClearance ? ((minClearance - dist) * (sameGroup ? 0.45 : 0.65)) : 0;
-          const force = (inverseSq + hardPush) * stepScale;
-          const ux = dx / dist, uy = dy / dist;
-
-          const aFixed = a.id === pinnedId || (!pinnedId && customNodeCoords.has(a.id));
-          const bFixed = b.id === pinnedId || (!pinnedId && customNodeCoords.has(b.id));
-          if (!aFixed) { a.x -= ux * force; a.y -= uy * force; }
-          if (!bFixed) { b.x += ux * force; b.y += uy * force; }
+          const minClearance = a.r + b.r + 74 + Math.max(a.label.length, b.label.length) * 2.4;
+          if (dist < minClearance) {
+            const push = (minClearance - dist) * 0.22;
+            const ux = dx / dist, uy = dy / dist;
+            const aFixed = customNodeCoords.has(a.id);
+            const bFixed = customNodeCoords.has(b.id);
+            if (!aFixed) { a.x -= ux * push; a.y -= uy * push; }
+            if (!bFixed) { b.x += ux * push; b.y += uy * push; }
+          }
         }
       }
-
       visibleLinks.forEach(l => {
         const a = nodeById.get(l.source), b = nodeById.get(l.target);
         if (!a || !b) return;
         const dx = b.x - a.x, dy = b.y - a.y;
         const dist = Math.max(Math.hypot(dx, dy), 1);
-        const idealLen = 115;
-        const pull = (dist - idealLen) * stiffness * stepScale;
+        const pull = (dist - 125) * 0.025;
         const ux = dx / dist, uy = dy / dist;
-
-        const aFixed = a.id === pinnedId || (!pinnedId && customNodeCoords.has(a.id));
-        const bFixed = b.id === pinnedId || (!pinnedId && customNodeCoords.has(b.id));
-        if (!aFixed) { a.x += ux * pull; a.y += uy * pull; }
-        if (!bFixed) { b.x -= ux * pull; b.y -= uy * pull; }
+        if (!customNodeCoords.has(a.id)) { a.x += ux * pull; a.y += uy * pull; }
+        if (!customNodeCoords.has(b.id)) { b.x -= ux * pull; b.y -= uy * pull; }
       });
-
-      visibleNodes.forEach(n => {
-        const isFixed = n.id === pinnedId || (!pinnedId && customNodeCoords.has(n.id));
-        if (!isFixed) {
-          const gc = groupCenters.get(n.groupKey) || { x: cx, y: cy };
-          n.x += (gc.x - n.x) * anchorPull * stepScale;
-          n.y += (gc.y - n.y) * anchorPull * stepScale;
-        }
-        n.x = Math.max(95, Math.min(width - 95, n.x));
-        n.y = Math.max(55, Math.min(height - 60, n.y));
-      });
-    }
-
-    for (let iter = 0; iter < 160; iter++) {
-      stepSimulation({ pinnedId: null, stiffness: 0.042, anchorPull: 0.025, stepScale: 1.0 });
     }
 
     const ns = "http://www.w3.org/2000/svg";
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     svg.innerHTML = "";
 
+    mmViewportGroup = document.createElementNS(ns, "g");
     const linksGroup = document.createElementNS(ns, "g");
     const nodesGroup = document.createElementNS(ns, "g");
     const lineRefs = [];
@@ -2286,7 +2770,7 @@
       lineRefs.push({ line, a, b });
     });
 
-    function syncAllPositionsToDom() {
+    function syncPositionsToDom() {
       nodeElems.forEach(({ g, node }) => {
         g.setAttribute("transform", `translate(${node.x}, ${node.y})`);
       });
@@ -2296,20 +2780,6 @@
         line.setAttribute("x2", b.x);
         line.setAttribute("y2", b.y);
       });
-    }
-
-    function runLiveDragLoop() {
-      if (mindMapAnimFrame !== null) return;
-      const tick = () => {
-        if (!activeDraggedNodeId) {
-          mindMapAnimFrame = null;
-          return;
-        }
-        stepSimulation({ pinnedId: activeDraggedNodeId, stiffness: 0.065, anchorPull: 0.012, stepScale: 0.55 });
-        syncAllPositionsToDom();
-        mindMapAnimFrame = requestAnimationFrame(tick);
-      };
-      mindMapAnimFrame = requestAnimationFrame(tick);
     }
 
     function applyVisualIsolation() {
@@ -2325,16 +2795,16 @@
 
       lineRefs.forEach(({ line, a, b }) => {
         if (!activeCenterId) {
-          line.setAttribute("stroke", "#9c7b50");
-          line.setAttribute("stroke-opacity", "0.52");
+          line.setAttribute("stroke", "#a68558");
+          line.setAttribute("stroke-opacity", "0.55");
           line.setAttribute("stroke-width", "1.5");
         } else if (a.id === activeCenterId || b.id === activeCenterId) {
           line.setAttribute("stroke", "#e6be4a");
           line.setAttribute("stroke-opacity", "1");
-          line.setAttribute("stroke-width", "2.8");
+          line.setAttribute("stroke-width", "2.6");
         } else {
           line.setAttribute("stroke", "#5a4935");
-          line.setAttribute("stroke-opacity", "0.1");
+          line.setAttribute("stroke-opacity", "0.12");
           line.setAttribute("stroke-width", "1.1");
         }
       });
@@ -2345,7 +2815,7 @@
         } else if (connectedIds.has(node.id)) {
           g.style.opacity = "1";
         } else {
-          g.style.opacity = "0.2";
+          g.style.opacity = "0.24";
         }
       });
     }
@@ -2365,32 +2835,34 @@
         rect.setAttribute("rx", n.kind === "definition" ? 8 : 3);
         rect.setAttribute("fill", n.color);
         rect.setAttribute("stroke", n.id === focusedNodeId ? "#fff" : "#d4af37");
-        rect.setAttribute("stroke-width", n.id === focusedNodeId ? "3" : "1.8");
+        rect.setAttribute("stroke-width", n.id === focusedNodeId ? "2.8" : "1.8");
         g.appendChild(rect);
       } else {
         const circle = document.createElementNS(ns, "circle");
         circle.setAttribute("r", r);
         circle.setAttribute("fill", n.color);
         circle.setAttribute("stroke", n.id === focusedNodeId ? "#fff" : "#f0e6d2");
-        circle.setAttribute("stroke-width", n.id === focusedNodeId ? "3" : "1.8");
+        circle.setAttribute("stroke-width", n.id === focusedNodeId ? "2.8" : "1.8");
         if (n.kind === "concept") circle.setAttribute("stroke-dasharray", "3,2");
         g.appendChild(circle);
       }
 
-      const displayLabel = n.label.length > 26 ? n.label.slice(0, 24) + "…" : n.label;
-      const pillW = Math.max(36, displayLabel.length * 6.4 + 10);
+      const displayLabel = n.label.length > 28 ? n.label.slice(0, 26) + "…" : n.label;
+      const pillW = Math.max(40, displayLabel.length * 6.8 + 12);
       const pill = document.createElementNS(ns, "rect");
       pill.setAttribute("x", -pillW / 2);
-      pill.setAttribute("y", r + 3);
+      pill.setAttribute("y", r + 4);
       pill.setAttribute("width", pillW);
-      pill.setAttribute("height", 16);
+      pill.setAttribute("height", 17);
       pill.setAttribute("rx", 3);
-      pill.setAttribute("fill", "rgba(18, 15, 12, 0.78)");
+      pill.setAttribute("fill", "rgba(18, 15, 12, 0.85)");
+      pill.setAttribute("stroke", "rgba(140, 109, 70, 0.35)");
+      pill.setAttribute("stroke-width", "0.8");
       g.appendChild(pill);
 
       const txt = document.createElementNS(ns, "text");
       txt.setAttribute("x", 0);
-      txt.setAttribute("y", r + 14.5);
+      txt.setAttribute("y", r + 16);
       txt.setAttribute("text-anchor", "middle");
       txt.textContent = displayLabel;
       g.appendChild(txt);
@@ -2414,46 +2886,40 @@
       g.addEventListener("pointerdown", (ev) => {
         ev.stopPropagation();
         isDragging = true;
-        activeDraggedNodeId = n.id;
         movedDistance = 0;
         startClientX = ev.clientX;
         startClientY = ev.clientY;
         g.setPointerCapture(ev.pointerId);
-        runLiveDragLoop();
       });
 
       g.addEventListener("pointermove", (ev) => {
         if (!isDragging) return;
-        const ctm = svg.getScreenCTM();
-        const scaleX = ctm ? ctm.a : 1;
-        const scaleY = ctm ? ctm.d : 1;
-        const dx = (ev.clientX - startClientX) / scaleX;
-        const dy = (ev.clientY - startClientY) / scaleY;
+        const dx = (ev.clientX - startClientX) / mmScale;
+        const dy = (ev.clientY - startClientY) / mmScale;
         movedDistance += Math.hypot(ev.clientX - startClientX, ev.clientY - startClientY);
         startClientX = ev.clientX;
         startClientY = ev.clientY;
 
-        n.x = Math.max(70, Math.min(width - 70, n.x + dx));
-        n.y = Math.max(45, Math.min(height - 55, n.y + dy));
+        n.x += dx;
+        n.y += dy;
         customNodeCoords.set(n.id, { x: n.x, y: n.y });
-        syncAllPositionsToDom();
+        syncPositionsToDom();
       });
 
       g.addEventListener("pointerup", (ev) => {
         if (!isDragging) return;
         isDragging = false;
-        if (activeDraggedNodeId === n.id) activeDraggedNodeId = null;
-        stopMindMapSimulation();
-        g.releasePointerCapture(ev.pointerId);
+        try { g.releasePointerCapture(ev.pointerId); } catch (_) {}
 
+        // Clean click: open entry without re-shaking or shifting the graph
         if (movedDistance < 6) {
           focusedNodeId = n.id;
+          applyVisualIsolation();
           if (n.id.startsWith("CONCEPT:")) {
             openDefiningNote(n.label);
           } else {
             openDossierById(n.id);
           }
-          renderMindMap();
         }
       });
 
@@ -2461,8 +2927,10 @@
       nodeElems.push({ g, node: n });
     });
 
-    svg.appendChild(linksGroup);
-    svg.appendChild(nodesGroup);
+    mmViewportGroup.appendChild(linksGroup);
+    mmViewportGroup.appendChild(nodesGroup);
+    svg.appendChild(mmViewportGroup);
+    applyMindMapTransform();
     applyVisualIsolation();
   }
 
@@ -2516,76 +2984,6 @@
     `;
   }
 
-  function renderRichInlineHtml(text) {
-    let html = escapeHtml(text || "");
-    html = html.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+|[^\s)]+\.(?:png|jpe?g|gif|webp))\)/gi, (_, alt, src) =>
-      `<img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}" loading="lazy" />`
-    );
-    html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, lbl, url) =>
-      `<a href="${escapeAttr(url)}" target="_blank" rel="noopener">${lbl}</a>`
-    );
-    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-    html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-    html = html.replace(/\[\[([^\]]+)\]\]/g, (_, rawInner) => {
-      const label = rawInner.trim();
-      const target = findReportByRef(label);
-      if (target) {
-        return `<button type="button" class="wiki-link" onclick="openDossierById('${escapeAttr(target.id)}')">${label}</button>`;
-      }
-      return `<button type="button" class="wiki-link defining-prompt" onclick="openDefiningNote('${escapeAttr(label)}')">${label}</button>`;
-    });
-    return html;
-  }
-
-  function renderRichDocumentHtml(bodyText) {
-    const lines = String(bodyText || "").split(/\r?\n/);
-    let out = "";
-    let inList = false;
-
-    const closeList = () => {
-      if (inList) {
-        out += "</ul>";
-        inList = false;
-      }
-    };
-
-    lines.forEach(rawLine => {
-      const line = rawLine.trim();
-      if (!line) {
-        closeList();
-        return;
-      }
-      if (line.startsWith("### ")) {
-        closeList();
-        out += `<h3>${renderRichInlineHtml(line.slice(4))}</h3>`;
-      } else if (line.startsWith("## ")) {
-        closeList();
-        out += `<h2>${renderRichInlineHtml(line.slice(3))}</h2>`;
-      } else if (line.startsWith("# ")) {
-        closeList();
-        out += `<h1>${renderRichInlineHtml(line.slice(2))}</h1>`;
-      } else if (line.startsWith("> ")) {
-        closeList();
-        out += `<blockquote>${renderRichInlineHtml(line.slice(2))}</blockquote>`;
-      } else if (/^[-*]\s+/.test(line)) {
-        if (!inList) {
-          out += "<ul>";
-          inList = true;
-        }
-        out += `<li>${renderRichInlineHtml(line.replace(/^[-*]\s+/, ""))}</li>`;
-      } else if (/^!\[([^\]]*)\]\(([^)]+)\)$/.test(line)) {
-        closeList();
-        out += renderRichInlineHtml(line);
-      } else {
-        closeList();
-        out += `<p>${renderRichInlineHtml(rawLine)}</p>`;
-      }
-    });
-
-    closeList();
-    return out;
-  }
-
   function selectReferenceDoc(docId) {
     selectedRefId = docId;
     renderReference();
@@ -2624,14 +3022,14 @@
         <div class="form-field">
           <label>Document Body</label>
           <div class="editor-toolbar">
-            <button type="button" onclick="insertRefSnippet('## ', '')">H2</button>
-            <button type="button" onclick="insertRefSnippet('**', '**')">Bold</button>
-            <button type="button" onclick="insertRefSnippet('*', '*')">Italic</button>
-            <button type="button" onclick="insertRefSnippet('- ', '')">Bullet</button>
-            <button type="button" onclick="insertRefSnippet('> ', '')">Quote</button>
-            <button type="button" onclick="insertRefSnippet('[[', ']]')">[[Link]]</button>
-            <button type="button" onclick="promptRefLink()">Link URL</button>
-            <button type="button" onclick="promptRefImage()">+ Image</button>
+            <button type="button" onclick="insertEditorSnippet('ref-body', '## ', '')">H2</button>
+            <button type="button" onclick="insertEditorSnippet('ref-body', '**', '**')">Bold</button>
+            <button type="button" onclick="insertEditorSnippet('ref-body', '*', '*')">Italic</button>
+            <button type="button" onclick="insertEditorSnippet('ref-body', '- ', '')">Bullet</button>
+            <button type="button" onclick="insertEditorSnippet('ref-body', '> ', '')">Quote</button>
+            <button type="button" onclick="insertEditorSnippet('ref-body', '[[', ']]')">[[Link]]</button>
+            <button type="button" onclick="promptEditorLink('ref-body')">Link URL</button>
+            <button type="button" onclick="promptEditorImage('ref-body')">+ Image</button>
           </div>
           <textarea id="ref-body" style="min-height:240px;" placeholder="Use ## Headings, **bold**, *italic*, - bullets, > quotes, [[links]], [text](https://...), or + Image..." required>${escapeHtml(doc.body || "")}</textarea>
         </div>
@@ -2642,36 +3040,6 @@
       </form>
     `;
     openDrawer(isEdit ? `Edit ${doc.doc_id}` : "New Reference Document", html);
-  }
-
-  function insertRefSnippet(prefix, suffix) {
-    const ta = document.getElementById("ref-body");
-    if (!ta) return;
-    const start = ta.selectionStart, end = ta.selectionEnd;
-    const selected = ta.value.slice(start, end) || "text";
-    const inserted = prefix + selected + suffix;
-    ta.value = ta.value.slice(0, start) + inserted + ta.value.slice(end);
-    ta.focus();
-    ta.setSelectionRange(start + prefix.length, start + prefix.length + selected.length);
-  }
-
-  function promptRefLink() {
-    const url = prompt("Enter URL (https://...):");
-    if (!url) return;
-    const label = prompt("Link label:", "Source") || "Source";
-    insertRefSnippet(`[${label}](${url.trim()})`, "");
-  }
-
-  function promptRefImage() {
-    const url = prompt("Enter image URL (e.g., GitHub raw/asset URL):");
-    if (!url) return;
-    const caption = prompt("Caption (optional):", "Field Illustration") || "Field Illustration";
-    const ta = document.getElementById("ref-body");
-    if (!ta) return;
-    const snippet = `\n![${caption}](${url.trim()})\n`;
-    const pos = ta.selectionStart;
-    ta.value = ta.value.slice(0, pos) + snippet + ta.value.slice(pos);
-    ta.focus();
   }
 
   async function saveReferenceEntry(e, docId) {
@@ -2733,12 +3101,12 @@
           </div>
           <div class="card-meta">
             <strong>${escapeHtml(r.id)}</strong> &bull; ${escapeHtml(r.type || "Other")} &bull; ${escapeHtml(r.region || "Unpinned")}<br/>
-            ${r.source_handle ? `Handle: ${escapeHtml(r.source_handle)} &bull; ` : ""}Date: ${escapeHtml(r.datetime || "N/A")}
+            ${r.source_handle ? `Handle: ${escapeHtml(r.source_handle)} &bull; ` : ""}Date: ${escapeHtml(extractIsoDate(r.datetime) || r.datetime || "N/A")}
           </div>
-          <div class="card-excerpt">${renderLinkedTextHtml(r.description || "")}</div>
+          <div class="dossier-rich-body" style="font-size:0.84rem;">${renderRichDocumentHtml(r.description || "")}</div>
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:6px;">
             <select id="q-class-${escapeAttr(r.id)}">
-              ${["Unclassified", "Internal Use Only", "Confidential", "Secret", "Top Secret"].map(c =>
+              ${CLEARANCE_OPTIONS.map(c =>
                 `<option value="${c}" ${(r.classification || "Confidential") === c ? "selected" : ""}>${c}</option>`
               ).join("")}
             </select>
@@ -2855,8 +3223,16 @@
     return `class-${key}`;
   }
 
-  function stripBrackets(str) {
-    return String(str || "").replace(/\[\[([^\]]+)\]\]/g, "$1");
+  function stripFormattingSyntax(str) {
+    return String(str || "")
+      .replace(/!\[([^\]]*)\]\([^)]+\)/g, "[$1]")
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+      .replace(/\[\[([^\]]+)\]\]/g, "$1")
+      .replace(/^#{1,6}\s+/gm, "")
+      .replace(/^[-*]\s+/gm, "")
+      .replace(/^>\s+/gm, "")
+      .replace(/\*\*([^*]+)\*\*/g, "$1")
+      .replace(/\*([^*]+)\*/g, "$1");
   }
 
   function escapeHtml(str) {
@@ -2872,8 +3248,7 @@
   }
 
   document.getElementById("map-filter-type").innerHTML = `<option value="ALL">All Types</option>` + buildTypeOptions("");
-  document.getElementById("dos-type-filter").innerHTML = `<option value="ALL">All Types</option>` + buildTypeOptions("");
-  document.getElementById("dos-exclude-type").innerHTML = `<option value="NONE">Exclude Type: None</option>` + buildTypeOptions("");
+  buildMultiDropdownMenus();
   renderLegend();
   switchRegion("Trosky");
   attemptAutoUnlock();
