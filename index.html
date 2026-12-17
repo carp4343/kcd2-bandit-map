@@ -592,9 +592,9 @@
 
     if (!inferredRole) {
       const pLower = String(passcode || "").trim().toLowerCase();
-      if (pLower.includes("informant")) {
+      if (pLower === "thewatch1403" || pLower.includes("informant")) {
         inferredRole = "informant";
-      } else if (pLower.includes("class") || pLower.includes("secret") || pLower.includes("editor") || pLower.includes("admin")) {
+      } else if (pLower === "novak4thewin" || pLower.includes("class") || pLower.includes("secret") || pLower.includes("editor") || pLower.includes("admin")) {
         inferredRole = "classified";
       }
     }
@@ -649,7 +649,9 @@
         // Keep rawText if Apps Script returned HTML or plain text
       }
 
-      if (parsed && typeof parsed === "object" && parsed.ok === false) {
+      console.log("Login response:", response.status, parsed);
+
+      if (parsed && typeof parsed === "object" && (parsed.ok === false || (parsed.error && !parsed.role && !parsed.tier && !parsed.url && !parsed.redirectUrl && !parsed.html))) {
         showLoginError(parsed.error || parsed.message || "Invalid passcode.");
         return;
       }
