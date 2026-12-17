@@ -1970,6 +1970,42 @@
     return distMap;
   }
 
+  function computeConnectedClusters(visibleNodes, visibleLinks) {
+    const adj = new Map();
+    visibleNodes.forEach(n => adj.set(n.id, []));
+    visibleLinks.forEach(l => {
+      adj.get(l.source)?.push(l.target);
+      adj.get(l.target)?.push(l.source);
+    });
+
+    const visited = new Set();
+    const clusters = [];
+    visibleNodes.forEach(n => {
+      if (visited.has(n.id)) return;
+      const members = [];
+      const queue = [n.id];
+      visited.add(n.id);
+      while (queue.length) {
+        const curr = queue.shift();
+        members.push(curr);
+        (adj.get(curr) || []).forEach(nb => {
+          if (!visited.has(nb)) {
+            visited.add(nb);
+            queue.push(nb);
+          }
+        });
+      }
+      clusters.push(members);
+    });
+
+    clusters.sort((a, b) => b.length - a.length);
+    const clusterByNode = new Map();
+    clusters.forEach((members, idx) => {
+      members.forEach(id => clusterByNode.set(id, idx));
+    });
+    return { clusters, clusterByNode };
+  }
+
   function renderMindMap() {
     if (!isAuthenticated) return;
     const svg = document.getElementById("mindmap-canvas");
@@ -1980,6 +2016,7 @@
     const hopsMode = document.getElementById("mm-hops").value;
     const clFilter = document.getElementById("mm-class").value;
     const showGhosts = document.getElementById("mm-show-ghosts").checked;
+    const groupMode = document.getElementById("mm-group")?.value || "cluster";
 
     const approved = getApprovedReports()
       .filter(r => matchesTimeframe(r, tf))
@@ -2007,34 +2044,91 @@
 
     const cx = width / 2;
     const cy = height / 2;
-    const spreadRadius = Math.min(width, height) * 0.4;
+
+    // Build visual groups either by connected component, node kind, or region
+    let groupMap = new Map();
+    const nodeToGroup = new Map();
+
+    if (groupMode === "kind") {
+      visibleNodes.forEach(n => {
+        const gk = n.kind || "other";
+        nodeToGroup.set(n.id, gk);
+        if (!groupMap.has(gk)) groupMap.set(gk, []);
+        groupMap.get(gk).push(n.id);
+      });
+    } else if (groupMode === "region") {
+      const reportById = new Map(reportsData.map(r => [r.id, r]));
+      visibleNodes.forEach(n => {
+        const rep = reportById.get(n.id);
+        const gk = rep && rep.region ? rep.region : (n.kind === "concept" ? "Topics" : "Unassigned");
+        nodeToGroup.set(n.id, gk);
+        if (!groupMap.has(gk)) groupMap.set(gk, []);
+        groupMap.get(gk).push(n.id);
+      });
+    } else {
+      const { clusters, clusterByNode } = computeConnectedClusters(visibleNodes, visibleLinks);
+      clusters.forEach((members, idx) => {
+        const gk = `cluster-${idx}`;
+        groupMap.set(gk, members);
+        members.forEach(id => nodeToGroup.set(id, gk));
+      });
+      void clusterByNode;
+    }
+
+    const groupKeys = Array.from(groupMap.keys());
+    const ringRx = Math.max(120, width * 0.28);
+    const ringRy = Math.max(100, height * 0.25);
+    const groupCenters = new Map();
+
+    groupKeys.forEach((gk, idx) => {
+      const members = groupMap.get(gk) || [];
+      if (groupKeys.length === 1) {
+        groupCenters.set(gk, { x: cx, y: cy });
+      } else if (idx === 0 && members.length >= Math.ceil(visibleNodes.length * 0.45)) {
+        groupCenters.set(gk, { x: cx - width * 0.06, y: cy });
+      } else {
+        const angle = (2 * Math.PI * idx) / groupKeys.length - Math.PI / 2;
+        groupCenters.set(gk, {
+          x: cx + Math.cos(angle) * ringRx,
+          y: cy + Math.sin(angle) * ringRy
+        });
+      }
+    });
 
     visibleNodes.forEach((n, i) => {
-      n.r = Math.min(18, 9 + n.degree * 1.8);
+      n.r = Math.min(17, 8.5 + n.degree * 1.6);
+      const gk = nodeToGroup.get(n.id);
+      const gc = groupCenters.get(gk) || { x: cx, y: cy };
+      n.groupKey = gk;
+
       if (customNodeCoords.has(n.id)) {
         const saved = customNodeCoords.get(n.id);
         n.x = saved.x;
         n.y = saved.y;
       } else {
-        const angle = (2 * Math.PI * i) / Math.max(visibleNodes.length, 1) - Math.PI / 2;
-        const factor = n.id === focusedNodeId ? 0.1 : (0.68 + (i % 3) * 0.22);
-        n.x = cx + Math.cos(angle) * spreadRadius * factor;
-        n.y = cy + Math.sin(angle) * spreadRadius * factor;
+        const members = groupMap.get(gk) || [n.id];
+        const localIdx = Math.max(0, members.indexOf(n.id));
+        const localRadius = Math.min(155, 34 + Math.sqrt(members.length) * 28);
+        const angle = (2 * Math.PI * localIdx) / Math.max(members.length, 1) + (i * 0.14);
+        n.x = gc.x + Math.cos(angle) * localRadius;
+        n.y = gc.y + Math.sin(angle) * localRadius;
       }
     });
 
     const nodeById = new Map(visibleNodes.map(n => [n.id, n]));
 
-    for (let iter = 0; iter < 140; iter++) {
+    for (let iter = 0; iter < 180; iter++) {
       for (let i = 0; i < visibleNodes.length; i++) {
         for (let j = i + 1; j < visibleNodes.length; j++) {
           const a = visibleNodes[i], b = visibleNodes[j];
           let dx = b.x - a.x, dy = b.y - a.y;
           const dist = Math.max(Math.hypot(dx, dy), 1);
-          const labelPad = Math.max(a.label.length, b.label.length) * 3.2;
-          const minClearance = a.r + b.r + 95 + labelPad;
-          const inverseSq = 5500 / (dist * dist);
-          const hardPush = dist < minClearance ? ((minClearance - dist) * 0.55) : 0;
+          const sameGroup = a.groupKey === b.groupKey;
+          const labelPad = Math.max(a.label.length, b.label.length) * 2.6;
+          const minClearance = a.r + b.r + (sameGroup ? 64 : 98) + labelPad;
+          const repStrength = sameGroup ? 2900 : 5400;
+          const inverseSq = repStrength / (dist * dist);
+          const hardPush = dist < minClearance ? ((minClearance - dist) * (sameGroup ? 0.45 : 0.65)) : 0;
           const force = inverseSq + hardPush;
           const ux = dx / dist, uy = dy / dist;
           if (!customNodeCoords.has(a.id)) { a.x -= ux * force; a.y -= uy * force; }
@@ -2047,20 +2141,21 @@
         if (!a || !b) return;
         const dx = b.x - a.x, dy = b.y - a.y;
         const dist = Math.max(Math.hypot(dx, dy), 1);
-        const idealLen = 190;
-        const pull = (dist - idealLen) * 0.02;
+        const idealLen = 115;
+        const pull = (dist - idealLen) * 0.042;
         const ux = dx / dist, uy = dy / dist;
         if (!customNodeCoords.has(a.id)) { a.x += ux * pull; a.y += uy * pull; }
         if (!customNodeCoords.has(b.id)) { b.x -= ux * pull; b.y -= uy * pull; }
       });
 
       visibleNodes.forEach(n => {
+        const gc = groupCenters.get(n.groupKey) || { x: cx, y: cy };
         if (!customNodeCoords.has(n.id)) {
-          n.x += (cx - n.x) * 0.006;
-          n.y += (cy - n.y) * 0.006;
+          n.x += (gc.x - n.x) * 0.025;
+          n.y += (gc.y - n.y) * 0.025;
         }
-        n.x = Math.max(90, Math.min(width - 90, n.x));
-        n.y = Math.max(60, Math.min(height - 65, n.y));
+        n.x = Math.max(95, Math.min(width - 95, n.x));
+        n.y = Math.max(55, Math.min(height - 60, n.y));
       });
     }
 
@@ -2100,16 +2195,16 @@
       lineRefs.forEach(({ line, a, b }) => {
         if (!activeCenterId) {
           line.setAttribute("stroke", "#9c7b50");
-          line.setAttribute("stroke-opacity", "0.72");
-          line.setAttribute("stroke-width", "1.8");
+          line.setAttribute("stroke-opacity", "0.52");
+          line.setAttribute("stroke-width", "1.5");
         } else if (a.id === activeCenterId || b.id === activeCenterId) {
           line.setAttribute("stroke", "#e6be4a");
           line.setAttribute("stroke-opacity", "1");
           line.setAttribute("stroke-width", "2.8");
         } else {
           line.setAttribute("stroke", "#5a4935");
-          line.setAttribute("stroke-opacity", "0.14");
-          line.setAttribute("stroke-width", "1.2");
+          line.setAttribute("stroke-opacity", "0.1");
+          line.setAttribute("stroke-width", "1.1");
         }
       });
 
@@ -2119,7 +2214,7 @@
         } else if (connectedIds.has(node.id)) {
           g.style.opacity = "1";
         } else {
-          g.style.opacity = "0.22";
+          g.style.opacity = "0.2";
         }
       });
     }
@@ -2162,11 +2257,22 @@
         g.appendChild(circle);
       }
 
+      const displayLabel = n.label.length > 26 ? n.label.slice(0, 24) + "…" : n.label;
+      const pillW = Math.max(36, displayLabel.length * 6.4 + 10);
+      const pill = document.createElementNS(ns, "rect");
+      pill.setAttribute("x", -pillW / 2);
+      pill.setAttribute("y", r + 3);
+      pill.setAttribute("width", pillW);
+      pill.setAttribute("height", 16);
+      pill.setAttribute("rx", 3);
+      pill.setAttribute("fill", "rgba(18, 15, 12, 0.78)");
+      g.appendChild(pill);
+
       const txt = document.createElementNS(ns, "text");
       txt.setAttribute("x", 0);
-      txt.setAttribute("y", r + 14);
+      txt.setAttribute("y", r + 14.5);
       txt.setAttribute("text-anchor", "middle");
-      txt.textContent = n.label;
+      txt.textContent = displayLabel;
       g.appendChild(txt);
 
       g.addEventListener("pointerenter", () => {
@@ -2235,6 +2341,7 @@
     svg.appendChild(nodesGroup);
     applyVisualIsolation();
   }
+
 
   // =========================================================
   // FIELD REFERENCE VIEW
