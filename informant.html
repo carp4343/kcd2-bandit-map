@@ -1244,21 +1244,24 @@
         })
       });
       const sig = await sigRes.json();
-      if (!sig || sig.ok === false || sig.error) {
-        throw new Error((sig && (sig.error || sig.message)) || "Failed to obtain upload signature.");
+      const cloudName = sig && (sig.cloud_name || sig.cloudName);
+      const apiKey = sig && (sig.api_key || sig.apiKey);
+
+      if (!sig || sig.ok === false || sig.error || !cloudName || !apiKey) {
+        throw new Error((sig && (sig.error || sig.message)) || "Signature response missing cloud_name or api_key.");
       }
 
       setStatus("Uploading to Cloudinary...");
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("api_key", sig.api_key);
+      formData.append("api_key", apiKey);
       formData.append("timestamp", String(sig.timestamp));
       formData.append("signature", sig.signature);
       if (sig.folder) {
         formData.append("folder", sig.folder);
       }
 
-      const uploadEndpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(sig.cloud_name)}/image/upload`;
+      const uploadEndpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`;
       const upRes = await fetch(uploadEndpoint, {
         method: "POST",
         body: formData
