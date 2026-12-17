@@ -1844,22 +1844,52 @@
   // MIND MAP VIEW
   // =========================================================
 
+  let mindMapAnimFrame = null;
+  let activeDraggedNodeId = null;
+
+  function stopMindMapSimulation() {
+    if (mindMapAnimFrame !== null) {
+      cancelAnimationFrame(mindMapAnimFrame);
+      mindMapAnimFrame = null;
+    }
+  }
+
   function resetMindMapLayout() {
+    stopMindMapSimulation();
     customNodeCoords.clear();
     renderMindMap();
   }
 
   function clearMindMapFocus() {
+    stopMindMapSimulation();
     focusedNodeId = null;
     hoveredNodeId = null;
     renderMindMap();
   }
 
-  function focusMindMapOnNode(id) {
+  function focusMindMapOnNode(id, { reopenNote = false } = {}) {
     if (!isAuthenticated) return showAuthGate();
-    closeDrawer();
-    focusedNodeId = id;
+    const target = reportsData.find(r => String(r.id) === String(id));
+    if (!target) return;
+
+    focusedNodeId = target.id;
+    hoveredNodeId = null;
+
+    // Ensure filters don't hide the focused note
+    const tfEl = document.getElementById("mm-time");
+    const clEl = document.getElementById("mm-class");
+    if (tfEl && !matchesTimeframe(target, tfEl.value)) tfEl.value = "ALL";
+    if (clEl && clEl.value !== "ALL" && (target.classification || "Confidential") !== clEl.value) {
+      clEl.value = "ALL";
+    }
+
+    if (!reopenNote) {
+      closeDrawer();
+    }
     switchView("mindmap");
+    if (reopenNote) {
+      setTimeout(() => openDossierById(target.id), 60);
+    }
   }
 
   function collectEdgesFromApproved(approved, showGhosts) {
@@ -1999,15 +2029,13 @@
     });
 
     clusters.sort((a, b) => b.length - a.length);
-    const clusterByNode = new Map();
-    clusters.forEach((members, idx) => {
-      members.forEach(id => clusterByNode.set(id, idx));
-    });
-    return { clusters, clusterByNode };
+    return clusters;
   }
 
   function renderMindMap() {
     if (!isAuthenticated) return;
+    stopMindMapSimulation();
+
     const svg = document.getElementById("mindmap-canvas");
     const width = Math.max(svg.clientWidth || window.innerWidth, 450);
     const height = Math.max(svg.clientHeight || (window.innerHeight - 120), 340);
@@ -2045,8 +2073,7 @@
     const cx = width / 2;
     const cy = height / 2;
 
-    // Build visual groups either by connected component, node kind, or region
-    let groupMap = new Map();
+    const groupMap = new Map();
     const nodeToGroup = new Map();
 
     if (groupMode === "kind") {
@@ -2066,13 +2093,12 @@
         groupMap.get(gk).push(n.id);
       });
     } else {
-      const { clusters, clusterByNode } = computeConnectedClusters(visibleNodes, visibleLinks);
+      const clusters = computeConnectedClusters(visibleNodes, visibleLinks);
       clusters.forEach((members, idx) => {
         const gk = `cluster-${idx}`;
         groupMap.set(gk, members);
         members.forEach(id => nodeToGroup.set(id, gk));
       });
-      void clusterByNode;
     }
 
     const groupKeys = Array.from(groupMap.keys());
@@ -2115,9 +2141,16 @@
       }
     });
 
+    // If a focused node exists and hasn't been manually dragged, bias it toward center
+    const focusedNode = visibleNodes.find(n => n.id === focusedNodeId);
+    if (focusedNode && !customNodeCoords.has(focusedNode.id)) {
+      focusedNode.x = cx;
+      focusedNode.y = cy;
+    }
+
     const nodeById = new Map(visibleNodes.map(n => [n.id, n]));
 
-    for (let iter = 0; iter < 180; iter++) {
+    function stepSimulation({ pinnedId = null, stiffness = 0.042, anchorPull = 0.024, stepScale = 1.0 } = {}) {
       for (let i = 0; i < visibleNodes.length; i++) {
         for (let j = i + 1; j < visibleNodes.length; j++) {
           const a = visibleNodes[i], b = visibleNodes[j];
@@ -2129,10 +2162,13 @@
           const repStrength = sameGroup ? 2900 : 5400;
           const inverseSq = repStrength / (dist * dist);
           const hardPush = dist < minClearance ? ((minClearance - dist) * (sameGroup ? 0.45 : 0.65)) : 0;
-          const force = inverseSq + hardPush;
+          const force = (inverseSq + hardPush) * stepScale;
           const ux = dx / dist, uy = dy / dist;
-          if (!customNodeCoords.has(a.id)) { a.x -= ux * force; a.y -= uy * force; }
-          if (!customNodeCoords.has(b.id)) { b.x += ux * force; b.y += uy * force; }
+
+          const aFixed = a.id === pinnedId || (!pinnedId && customNodeCoords.has(a.id));
+          const bFixed = b.id === pinnedId || (!pinnedId && customNodeCoords.has(b.id));
+          if (!aFixed) { a.x -= ux * force; a.y -= uy * force; }
+          if (!bFixed) { b.x += ux * force; b.y += uy * force; }
         }
       }
 
@@ -2142,21 +2178,29 @@
         const dx = b.x - a.x, dy = b.y - a.y;
         const dist = Math.max(Math.hypot(dx, dy), 1);
         const idealLen = 115;
-        const pull = (dist - idealLen) * 0.042;
+        const pull = (dist - idealLen) * stiffness * stepScale;
         const ux = dx / dist, uy = dy / dist;
-        if (!customNodeCoords.has(a.id)) { a.x += ux * pull; a.y += uy * pull; }
-        if (!customNodeCoords.has(b.id)) { b.x -= ux * pull; b.y -= uy * pull; }
+
+        const aFixed = a.id === pinnedId || (!pinnedId && customNodeCoords.has(a.id));
+        const bFixed = b.id === pinnedId || (!pinnedId && customNodeCoords.has(b.id));
+        if (!aFixed) { a.x += ux * pull; a.y += uy * pull; }
+        if (!bFixed) { b.x -= ux * pull; b.y -= uy * pull; }
       });
 
       visibleNodes.forEach(n => {
-        const gc = groupCenters.get(n.groupKey) || { x: cx, y: cy };
-        if (!customNodeCoords.has(n.id)) {
-          n.x += (gc.x - n.x) * 0.025;
-          n.y += (gc.y - n.y) * 0.025;
+        const isFixed = n.id === pinnedId || (!pinnedId && customNodeCoords.has(n.id));
+        if (!isFixed) {
+          const gc = groupCenters.get(n.groupKey) || { x: cx, y: cy };
+          n.x += (gc.x - n.x) * anchorPull * stepScale;
+          n.y += (gc.y - n.y) * anchorPull * stepScale;
         }
         n.x = Math.max(95, Math.min(width - 95, n.x));
         n.y = Math.max(55, Math.min(height - 60, n.y));
       });
+    }
+
+    for (let iter = 0; iter < 160; iter++) {
+      stepSimulation({ pinnedId: null, stiffness: 0.042, anchorPull: 0.025, stepScale: 1.0 });
     }
 
     const ns = "http://www.w3.org/2000/svg";
@@ -2180,6 +2224,32 @@
       linksGroup.appendChild(line);
       lineRefs.push({ line, a, b });
     });
+
+    function syncAllPositionsToDom() {
+      nodeElems.forEach(({ g, node }) => {
+        g.setAttribute("transform", `translate(${node.x}, ${node.y})`);
+      });
+      lineRefs.forEach(({ line, a, b }) => {
+        line.setAttribute("x1", a.x);
+        line.setAttribute("y1", a.y);
+        line.setAttribute("x2", b.x);
+        line.setAttribute("y2", b.y);
+      });
+    }
+
+    function runLiveDragLoop() {
+      if (mindMapAnimFrame !== null) return;
+      const tick = () => {
+        if (!activeDraggedNodeId) {
+          mindMapAnimFrame = null;
+          return;
+        }
+        stepSimulation({ pinnedId: activeDraggedNodeId, stiffness: 0.065, anchorPull: 0.012, stepScale: 0.55 });
+        syncAllPositionsToDom();
+        mindMapAnimFrame = requestAnimationFrame(tick);
+      };
+      mindMapAnimFrame = requestAnimationFrame(tick);
+    }
 
     function applyVisualIsolation() {
       const activeCenterId = hoveredNodeId || focusedNodeId;
@@ -2215,17 +2285,6 @@
           g.style.opacity = "1";
         } else {
           g.style.opacity = "0.2";
-        }
-      });
-    }
-
-    function refreshLinesForNode(movedNode) {
-      lineRefs.forEach(({ line, a, b }) => {
-        if (a.id === movedNode.id || b.id === movedNode.id) {
-          line.setAttribute("x1", a.x);
-          line.setAttribute("y1", a.y);
-          line.setAttribute("x2", b.x);
-          line.setAttribute("y2", b.y);
         }
       });
     }
@@ -2294,10 +2353,12 @@
       g.addEventListener("pointerdown", (ev) => {
         ev.stopPropagation();
         isDragging = true;
+        activeDraggedNodeId = n.id;
         movedDistance = 0;
         startClientX = ev.clientX;
         startClientY = ev.clientY;
         g.setPointerCapture(ev.pointerId);
+        runLiveDragLoop();
       });
 
       g.addEventListener("pointermove", (ev) => {
@@ -2314,14 +2375,16 @@
         n.x = Math.max(70, Math.min(width - 70, n.x + dx));
         n.y = Math.max(45, Math.min(height - 55, n.y + dy));
         customNodeCoords.set(n.id, { x: n.x, y: n.y });
-        g.setAttribute("transform", `translate(${n.x}, ${n.y})`);
-        refreshLinesForNode(n);
+        syncAllPositionsToDom();
       });
 
       g.addEventListener("pointerup", (ev) => {
         if (!isDragging) return;
         isDragging = false;
+        if (activeDraggedNodeId === n.id) activeDraggedNodeId = null;
+        stopMindMapSimulation();
         g.releasePointerCapture(ev.pointerId);
+
         if (movedDistance < 6) {
           focusedNodeId = n.id;
           if (n.id.startsWith("CONCEPT:")) {
