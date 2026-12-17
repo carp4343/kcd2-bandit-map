@@ -66,6 +66,14 @@
       border-color: #d4af37;
       color: #fff;
     }
+    button.btn-login {
+      background: #2c241b;
+      border-color: #d4af37;
+      color: #e5c158;
+    }
+    button.btn-login:hover {
+      background: #3d3124;
+    }
     #map-container {
       position: relative;
       flex: 1;
@@ -225,6 +233,76 @@
       border-top: 1px solid #3f3326;
       padding-top: 6px;
     }
+    /* Login Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 7, 6, 0.82);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: #231d17;
+      border: 1px solid #8c6d46;
+      border-radius: 6px;
+      padding: 16px 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85);
+    }
+    .modal-card h2 {
+      font-size: 1rem;
+      color: #d4af37;
+      margin-bottom: 6px;
+    }
+    .modal-card p {
+      font-size: 0.82rem;
+      color: #cbb99b;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+    .modal-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    .modal-field label {
+      font-size: 0.76rem;
+      color: #e8dec8;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .modal-field input {
+      width: 100%;
+      padding: 7px 9px;
+      font-size: 0.88rem;
+    }
+    .modal-error {
+      display: none;
+      font-size: 0.8rem;
+      color: #fca5a5;
+      background: rgba(153, 27, 27, 0.35);
+      border: 1px solid #991b1b;
+      border-radius: 4px;
+      padding: 6px 8px;
+      margin-bottom: 10px;
+    }
+    .modal-error.visible {
+      display: block;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 8px;
+    }
   </style>
 </head>
 <body>
@@ -271,6 +349,7 @@
     <button onclick="resetFilters()">Reset</button>
     <button onclick="loadEvents()">Refresh</button>
     <button id="btn-snapshot" onclick="takeSnapshot()">Snapshot</button>
+    <button id="btn-login" class="btn-login" onclick="openLoginModal()">Login</button>
   </div>
 </header>
 
@@ -319,9 +398,44 @@
   </div>
 </div>
 
+<!-- Passcode Login Modal -->
+<div id="login-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="login-modal-title" onclick="handleBackdropClick(event)">
+  <div class="modal-card">
+    <h2 id="login-modal-title">Portal Access</h2>
+    <p>Enter your assigned passcode to route to the Informant Portal or Classified Ledger.</p>
+    <form id="login-form" onsubmit="submitLogin(event)">
+      <div class="modal-field">
+        <label for="login-passcode">Passcode</label>
+        <input
+          id="login-passcode"
+          type="password"
+          autocomplete="current-password"
+          placeholder="Enter passcode..."
+          required
+        />
+      </div>
+      <div id="login-error" class="modal-error" role="alert"></div>
+      <div class="modal-actions">
+        <button type="button" onclick="closeLoginModal()">Cancel</button>
+        <button id="login-submit-btn" type="submit" class="active">Continue</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw5ks-fwpXmChxtg-lYLM_M1Rng2nQAqePN0JPZqeOJk733De4cwJRrK9Bbsx9eJ0yi/exec";
+
+  // Optional fallback target URLs if your Apps Script returns a target/portal identifier
+  // or redirect URL instead of rendering HTML directly.
+  const FALLBACK_TARGETS = {
+    informant: "informant_2.html",
+    editor: "editor(1)_2.html",
+    secret: "editor(1)_2.html",
+    classified: "editor(1)_2.html",
+    admin: "editor(1)_2.html"
+  };
 
   const MAPS = {
     Trosky: {
@@ -399,6 +513,153 @@
     zoomSnap: 0.25
   });
   markersLayer.addTo(map);
+
+  function openLoginModal() {
+    const errEl = document.getElementById("login-error");
+    const inputEl = document.getElementById("login-passcode");
+    errEl.classList.remove("visible");
+    errEl.textContent = "";
+    inputEl.value = "";
+    document.getElementById("login-modal").classList.add("open");
+    setTimeout(() => inputEl.focus(), 20);
+  }
+
+  function closeLoginModal() {
+    document.getElementById("login-modal").classList.remove("open");
+    document.getElementById("login-error").classList.remove("visible");
+  }
+
+  function handleBackdropClick(event) {
+    if (event.target && event.target.id === "login-modal") {
+      closeLoginModal();
+    }
+  }
+
+  function showLoginError(message) {
+    const errEl = document.getElementById("login-error");
+    errEl.textContent = message;
+    errEl.classList.add("visible");
+  }
+
+  function isSafeNavigationUrl(url) {
+    if (!url || typeof url !== "string") return false;
+    const trimmed = url.trim();
+    if (/^(javascript|data|vbscript):/i.test(trimmed)) return false;
+    return true;
+  }
+
+  function renderHtmlDocumentInCurrentPage(htmlString) {
+    // Replaces current document with the returned HTML page (e.g., HtmlService output)
+    document.open();
+    document.write(htmlString);
+    document.close();
+  }
+
+  function handleAuthSuccess(payload, passcode) {
+    if (payload && typeof payload === "object") {
+      if (typeof payload.html === "string" && payload.html.trim().length > 0) {
+        renderHtmlDocumentInCurrentPage(payload.html);
+        return;
+      }
+
+      const directUrl = payload.url || payload.redirectUrl || payload.targetUrl || payload.href;
+      if (isSafeNavigationUrl(directUrl)) {
+        window.location.assign(directUrl.trim());
+        return;
+      }
+
+      const rawRole = String(payload.role || payload.portal || payload.destination || payload.target || payload.view || payload.tier || "").toLowerCase();
+      if (rawRole && FALLBACK_TARGETS[rawRole]) {
+        const target = new URL(FALLBACK_TARGETS[rawRole], window.location.href);
+        if (payload.token) target.searchParams.set("token", payload.token);
+        if (payload.key) target.searchParams.set("key", payload.key);
+        window.location.assign(target.toString());
+        return;
+      }
+    }
+
+    // Fallback: if Apps Script returns a plain HTML string or a direct URL string
+    if (typeof payload === "string") {
+      const text = payload.trim();
+      if (/^\s*(<!doctype html|<html)/i.test(text)) {
+        renderHtmlDocumentInCurrentPage(text);
+        return;
+      }
+      if (isSafeNavigationUrl(text) && !text.startsWith("{")) {
+        window.location.assign(text);
+        return;
+      }
+    }
+
+    // Last-resort fallback: navigate to Apps Script URL with action/passcode query parameters
+    // if the backend expects GET-style routing rather than JSON/HTML body response.
+    const fallbackUrl = new URL(SCRIPT_URL);
+    fallbackUrl.searchParams.set("action", "login");
+    fallbackUrl.searchParams.set("passcode", passcode);
+    window.location.assign(fallbackUrl.toString());
+  }
+
+  async function submitLogin(event) {
+    event.preventDefault();
+    const inputEl = document.getElementById("login-passcode");
+    const submitBtn = document.getElementById("login-submit-btn");
+    const passcode = inputEl.value.trim();
+
+    if (!passcode) {
+      showLoginError("Please enter a passcode.");
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Checking...";
+    document.getElementById("login-error").classList.remove("visible");
+
+    try {
+      // Using text/plain avoids CORS preflight issues with Google Apps Script web apps
+      // while still sending a clean JSON payload in doPost(e).postData.contents.
+      const response = await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "login",
+          passcode: passcode,
+          origin: window.location.href
+        })
+      });
+
+      const rawText = await response.text();
+      let parsed = rawText;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch (_) {
+        // Keep rawText if Apps Script returned HTML or plain text
+      }
+
+      if (parsed && typeof parsed === "object" && parsed.ok === false) {
+        showLoginError(parsed.error || parsed.message || "Invalid passcode.");
+        return;
+      }
+
+      if (!response.ok && !(parsed && typeof parsed === "object" && (parsed.url || parsed.redirectUrl || parsed.role || parsed.portal || parsed.html))) {
+        showLoginError("Authentication failed. Please check your passcode and try again.");
+        return;
+      }
+
+      handleAuthSuccess(parsed, passcode);
+    } catch (err) {
+      console.error("Login request failed:", err);
+      showLoginError("Unable to reach authentication service. Please try again.");
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Continue";
+    }
+  }
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && document.getElementById("login-modal").classList.contains("open")) {
+      closeLoginModal();
+    }
+  });
 
   function buildGroupedOptionsHtml(includeAllOption) {
     let html = includeAllOption ? `<option value="ALL">All Types</option>` : "";
