@@ -725,6 +725,64 @@
   try { sessionStorage.removeItem("kcd2_informant_key"); } catch (_) {}
   let informantKey = "";
 
+  function extractInitialAuthKey() {
+    try {
+      const params = new URLSearchParams(window.location.search || "");
+      const qKey = params.get("key") || params.get("passcode") || params.get("token") || "";
+      if (qKey.trim()) {
+        if (window.history && window.history.replaceState) {
+          const cleanUrl = new URL(window.location.href);
+          cleanUrl.searchParams.delete("key");
+          cleanUrl.searchParams.delete("passcode");
+          cleanUrl.searchParams.delete("token");
+          window.history.replaceState({}, document.title, cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+        }
+        return qKey.trim();
+      }
+    } catch (_) {}
+
+    try {
+      if (window.name && window.name.startsWith("BOHEMIA_AUTH:")) {
+        const raw = window.name.slice("BOHEMIA_AUTH:".length);
+        window.name = "";
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.tier === TIER && parsed.key) {
+          return String(parsed.key).trim();
+        }
+      }
+    } catch (_) {}
+
+    return "";
+  }
+
+  async function attemptAutoUnlock() {
+    const initialKey = extractInitialAuthKey();
+    if (!initialKey) {
+      lockSession("");
+      return;
+    }
+
+    const input = document.getElementById("informant-key-input");
+    const btn = document.getElementById("informant-login-btn");
+    const errEl = document.getElementById("informant-auth-error");
+    btn.disabled = true;
+    btn.textContent = "Verifying...";
+    errEl.textContent = "";
+
+    informantKey = initialKey;
+    const ok = await loadLedgerData({ fromLogin: true });
+
+    btn.disabled = false;
+    btn.textContent = "Sign In";
+
+    if (ok) {
+      input.value = "";
+      document.getElementById("auth-gate").classList.add("unlocked");
+    } else {
+      lockSession("Session key could not be verified. Enter your informant access key.");
+    }
+  }
+
   function lockSession(message = "") {
     informantKey = "";
     reportsData = [];
@@ -1128,6 +1186,7 @@
         body: JSON.stringify({
           tier: TIER,
           key: informantKey,
+          passcode: informantKey,
           action: "submit",
           data: payloadData
         })
@@ -2023,17 +2082,18 @@
       return false;
     }
     try {
-      const url = `${SCRIPT_URL}?tier=${encodeURIComponent(TIER)}&key=${encodeURIComponent(informantKey)}`;
+      const url = `${SCRIPT_URL}?tier=${encodeURIComponent(TIER)}&key=${encodeURIComponent(informantKey)}&passcode=${encodeURIComponent(informantKey)}`;
       const res = await fetch(url);
       const data = await res.json();
-      if (data.error) {
+      if (!data || data.error || data.ok === false) {
+        const msg = (data && (data.error || data.message)) || "Access denied.";
         if (fromLogin) return false;
-        lockSession(data.error);
+        lockSession(msg);
         return false;
       }
-      reportsData = data.reports || [];
-      edgesData = data.edges || [];
-      referenceData = data.reference || [];
+      reportsData = Array.isArray(data.reports) ? data.reports : (Array.isArray(data) ? data : []);
+      edgesData = Array.isArray(data.edges) ? data.edges : [];
+      referenceData = Array.isArray(data.reference) ? data.reference : [];
 
       renderMapMarkers();
       if (document.getElementById("view-dossiers").classList.contains("active")) renderDossiers();
@@ -2094,7 +2154,7 @@
   document.getElementById("dos-type-filter").innerHTML = `<option value="ALL">All Types</option>` + buildTypeOptions("");
   renderLegend();
   switchRegion("Trosky");
-  lockSession("");
+  attemptAutoUnlock();
 </script>
 </body>
 </html>
