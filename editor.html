@@ -1015,6 +1015,8 @@
 
 </div>
 
+<input type="file" id="media-upload-input" accept="image/*" style="display:none;" />
+
 <aside id="drawer">
   <div class="drawer-head">
     <h3 id="drawer-title">Dossier</h3>
@@ -1138,6 +1140,8 @@
     markersLayer.clearLayers();
     closeDrawer();
     hideAutocomplete();
+    const uploadInput = document.getElementById("media-upload-input");
+    if (uploadInput) uploadInput.value = "";
     document.getElementById("dossiers-list").innerHTML = "";
     document.getElementById("queue-list").innerHTML = "";
     document.getElementById("ref-index").innerHTML = "";
@@ -1351,7 +1355,7 @@
 
   function renderRichInlineHtml(text) {
     let html = escapeHtml(text || "");
-    html = html.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+|[^\s)]+\.(?:png|jpe?g|gif|webp))\)/gi, (_, alt, src) =>
+    html = html.replace(/!\[([^\]]*)\]\(((?:https?:\/\/[^\s)]+|[^\s)]+\.(?:png|jpe?g|gif|webp)))\)/gi, (_, alt, src) =>
       `<img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}" loading="lazy" />`
     );
     html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, lbl, url) =>
@@ -1538,7 +1542,7 @@
   }
 
   // =========================================================
-  // REPORT WRITER (WITH FORMATTING & IMAGE ATTACHMENTS)
+  // REPORT WRITER & SIGNED CLOUDINARY MEDIA UPLOAD
   // =========================================================
 
   function openReportWriter(preset = {}, customHeading = "", topBannerHtml = "") {
@@ -1652,9 +1656,10 @@
               <button type="button" onclick="insertEditorSnippet('rw-desc', '> ', '')">Quote</button>
               <button type="button" onclick="insertEditorSnippet('rw-desc', '[[', ']]')">[[Link]]</button>
               <button type="button" onclick="promptEditorLink('rw-desc')">Link</button>
-              <button type="button" onclick="promptEditorImage('rw-desc')">+ Image</button>
+              <button type="button" onclick="promptEditorImage('rw-desc')">+ Image URL</button>
+              <button type="button" class="gold-btn" onclick="triggerMediaUpload('rw-desc')">+ Upload Image</button>
             </div>
-            <textarea id="rw-desc" oninput="handleWikiAutocomplete(this)" onkeydown="handleAutocompleteKey(event, this)" placeholder="Use ## Headings, **bold**, *italic*, - bullets, > quotes, [[links]], or + Image for screenshots/maps...">${escapeHtml(preset.description || "")}</textarea>
+            <textarea id="rw-desc" oninput="handleWikiAutocomplete(this)" onkeydown="handleAutocompleteKey(event, this)" placeholder="Use ## Headings, **bold**, *italic*, - bullets, > quotes, [[links]], or + Upload Image for screenshots/maps...">${escapeHtml(preset.description || "")}</textarea>
           </div>
         </div>
 
@@ -1664,6 +1669,71 @@
       </form>
     `;
     openDrawer(customHeading || (isEdit ? `Edit ${preset.id}` : (isDef ? "New Definition" : "Report Writer")), html);
+  }
+
+  function triggerMediaUpload(textareaId) {
+    if (!isAuthenticated || !clearanceKey) return showAuthGate();
+    const input = document.getElementById("media-upload-input");
+    if (!input) return;
+    input.value = "";
+    input.onchange = () => handleSignedCloudinaryUpload(input, textareaId);
+    input.click();
+  }
+
+  async function handleSignedCloudinaryUpload(input, textareaId) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+
+    const ta = document.getElementById(textareaId);
+    if (!ta) return;
+
+    const defaultCaption = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "Attached Image";
+    const caption = prompt("Caption / alt text:", defaultCaption) || defaultCaption;
+    const placeholder = `\n![Uploading ${caption}...]()\n`;
+    const start = ta.selectionStart ?? ta.value.length;
+    const end = ta.selectionEnd ?? start;
+    ta.value = ta.value.slice(0, start) + placeholder + ta.value.slice(end);
+
+    try {
+      const sigRes = await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          tier: TIER,
+          key: clearanceKey,
+          passcode: clearanceKey,
+          action: "get_upload_signature"
+        })
+      });
+      const sigData = await sigRes.json();
+      if (!sigData || !sigData.ok) {
+        throw new Error(sigData?.error || "Could not obtain upload signature.");
+      }
+
+      const form = new FormData();
+      form.append("file", file);
+      form.append("api_key", sigData.apiKey);
+      form.append("timestamp", sigData.timestamp);
+      form.append("folder", sigData.folder);
+      form.append("signature", sigData.signature);
+
+      const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/${sigData.cloudName}/image/upload`, {
+        method: "POST",
+        body: form
+      });
+      const uploadData = await uploadRes.json();
+      if (!uploadData || !uploadData.secure_url) {
+        throw new Error(uploadData?.error?.message || "Cloudinary upload failed.");
+      }
+
+      ta.value = ta.value.replace(placeholder, `\n![${caption}](${uploadData.secure_url})\n`);
+    } catch (err) {
+      ta.value = ta.value.replace(placeholder, "");
+      alert("Image upload failed: " + (err && err.message ? err.message : "Unknown error"));
+    } finally {
+      input.value = "";
+      ta.focus();
+    }
   }
 
   function insertEditorSnippet(textareaId, prefix, suffix) {
@@ -2353,7 +2423,7 @@
     }).join("");
   }
 
-    // =========================================================
+  // =========================================================
   // MIND MAP VIEW (ELASTIC SPRING DRAG + ZOOM & PAN)
   // =========================================================
 
@@ -3098,9 +3168,10 @@
             <button type="button" onclick="insertEditorSnippet('ref-body', '> ', '')">Quote</button>
             <button type="button" onclick="insertEditorSnippet('ref-body', '[[', ']]')">[[Link]]</button>
             <button type="button" onclick="promptEditorLink('ref-body')">Link URL</button>
-            <button type="button" onclick="promptEditorImage('ref-body')">+ Image</button>
+            <button type="button" onclick="promptEditorImage('ref-body')">+ Image URL</button>
+            <button type="button" class="gold-btn" onclick="triggerMediaUpload('ref-body')">+ Upload Image</button>
           </div>
-          <textarea id="ref-body" style="min-height:240px;" placeholder="Use ## Headings, **bold**, *italic*, - bullets, > quotes, [[links]], [text](https://...), or + Image..." required>${escapeHtml(doc.body || "")}</textarea>
+          <textarea id="ref-body" style="min-height:240px;" placeholder="Use ## Headings, **bold**, *italic*, - bullets, > quotes, [[links]], [text](https://...), or + Upload Image..." required>${escapeHtml(doc.body || "")}</textarea>
         </div>
 
         <button type="submit" id="ref-submit" class="active" style="justify-content:center; padding:8px;">
