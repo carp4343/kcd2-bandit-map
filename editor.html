@@ -257,6 +257,19 @@
     }
     .view-toolbar h2 { font-size: 1.05rem; color: #d4af37; }
     .filter-strip { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .filter-toggle {
+      font-size: 0.78rem;
+      color: #cbb99b;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      background: #221c16;
+      border: 1px solid #4d3d2c;
+      border-radius: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
 
     .dossier-grid {
       display: grid;
@@ -723,7 +736,28 @@
           <option value="Top Secret">Top Secret</option>
         </select>
         <select id="dos-type-filter" onchange="renderDossiers()"></select>
-        <input id="dos-search" type="text" placeholder="Search dossiers..." oninput="renderDossiers()" style="width:180px;" />
+
+        <select id="dos-exclude-type" onchange="renderDossiers()" title="Hide a specific entry type">
+          <option value="NONE">Exclude Type: None</option>
+        </select>
+        <select id="dos-exclude-class" onchange="renderDossiers()" title="Hide a specific clearance">
+          <option value="NONE">Exclude Clearance: None</option>
+          <option value="Unclassified">Hide Unclassified</option>
+          <option value="Internal Use Only">Hide Internal Use Only</option>
+          <option value="Confidential">Hide Confidential</option>
+          <option value="Secret">Hide Secret</option>
+          <option value="Top Secret">Hide Top Secret</option>
+        </select>
+
+        <label class="filter-toggle">
+          <input id="dos-hide-defs" type="checkbox" onchange="renderDossiers()" /> Hide Definitions
+        </label>
+        <label class="filter-toggle">
+          <input id="dos-hide-unclass" type="checkbox" onchange="renderDossiers()" /> Hide Unclassified
+        </label>
+
+        <input id="dos-search" type="text" placeholder="Search dossiers..." oninput="renderDossiers()" style="width:165px;" />
+        <button onclick="resetDossierFilters()">Reset</button>
         <button class="gold-btn" onclick="openReportWriter()">+ New Entry</button>
       </div>
     </div>
@@ -1787,11 +1821,27 @@
   // DOSSIERS VIEW
   // =========================================================
 
+  function resetDossierFilters() {
+    document.getElementById("dos-location-filter").value = "ALL";
+    document.getElementById("dos-class-filter").value = "ALL";
+    document.getElementById("dos-type-filter").value = "ALL";
+    document.getElementById("dos-exclude-type").value = "NONE";
+    document.getElementById("dos-exclude-class").value = "NONE";
+    document.getElementById("dos-hide-defs").checked = false;
+    document.getElementById("dos-hide-unclass").checked = false;
+    document.getElementById("dos-search").value = "";
+    renderDossiers();
+  }
+
   function renderDossiers() {
     if (!isAuthenticated) return;
     const locFilter = document.getElementById("dos-location-filter").value;
     const clFilter = document.getElementById("dos-class-filter").value;
     const tpFilter = document.getElementById("dos-type-filter").value;
+    const exType = document.getElementById("dos-exclude-type")?.value || "NONE";
+    const exClass = document.getElementById("dos-exclude-class")?.value || "NONE";
+    const hideDefs = document.getElementById("dos-hide-defs")?.checked || false;
+    const hideUnclass = document.getElementById("dos-hide-unclass")?.checked || false;
     const q = document.getElementById("dos-search").value.trim().toLowerCase();
 
     const list = getApprovedReports()
@@ -1801,8 +1851,19 @@
         if (locFilter === "UNPINNED") return !hasCoords;
         return true;
       })
-      .filter(r => clFilter === "ALL" || (r.classification || "Confidential") === clFilter)
-      .filter(r => tpFilter === "ALL" || r.type === tpFilter)
+      .filter(r => {
+        const cls = r.classification || "Confidential";
+        if (clFilter !== "ALL" && cls !== clFilter) return false;
+        if (hideUnclass && cls === "Unclassified") return false;
+        if (exClass !== "NONE" && cls === exClass) return false;
+        return true;
+      })
+      .filter(r => {
+        if (tpFilter !== "ALL" && r.type !== tpFilter) return false;
+        if (hideDefs && r.type === "Definition / Topic") return false;
+        if (exType !== "NONE" && r.type === exType) return false;
+        return true;
+      })
       .filter(r => {
         if (!q) return true;
         return [r.id, r.title, r.type, r.region, r.suspects, r.involved, r.description]
@@ -2405,7 +2466,6 @@
     applyVisualIsolation();
   }
 
-
   // =========================================================
   // FIELD REFERENCE VIEW
   // =========================================================
@@ -2813,6 +2873,7 @@
 
   document.getElementById("map-filter-type").innerHTML = `<option value="ALL">All Types</option>` + buildTypeOptions("");
   document.getElementById("dos-type-filter").innerHTML = `<option value="ALL">All Types</option>` + buildTypeOptions("");
+  document.getElementById("dos-exclude-type").innerHTML = `<option value="NONE">Exclude Type: None</option>` + buildTypeOptions("");
   renderLegend();
   switchRegion("Trosky");
   attemptAutoUnlock();
