@@ -824,6 +824,65 @@
   let clearanceKey = "";
   let isAuthenticated = false;
 
+  function extractInitialAuthKey() {
+    try {
+      const params = new URLSearchParams(window.location.search || "");
+      const qKey = params.get("key") || params.get("passcode") || params.get("token") || "";
+      if (qKey.trim()) {
+        if (window.history && window.history.replaceState) {
+          const cleanUrl = new URL(window.location.href);
+          cleanUrl.searchParams.delete("key");
+          cleanUrl.searchParams.delete("passcode");
+          cleanUrl.searchParams.delete("token");
+          window.history.replaceState({}, document.title, cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+        }
+        return qKey.trim();
+      }
+    } catch (_) {}
+
+    try {
+      if (window.name && window.name.startsWith("BOHEMIA_AUTH:")) {
+        const raw = window.name.slice("BOHEMIA_AUTH:".length);
+        window.name = "";
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.tier === TIER && parsed.key) {
+          return String(parsed.key).trim();
+        }
+      }
+    } catch (_) {}
+
+    return "";
+  }
+
+  async function attemptAutoUnlock() {
+    const initialKey = extractInitialAuthKey();
+    if (!initialKey) {
+      showAuthGate("");
+      return;
+    }
+
+    const input = document.getElementById("editor-key-input");
+    const submitBtn = document.getElementById("auth-submit-btn");
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Verifying...";
+    document.getElementById("auth-error").textContent = "";
+
+    clearanceKey = initialKey;
+    const ok = await loadLedgerData({ fromAuthGate: true });
+
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Enter Ledger";
+
+    if (ok) {
+      isAuthenticated = true;
+      input.value = "";
+      document.getElementById("auth-gate").classList.add("unlocked");
+    } else {
+      clearAllLedgerState();
+      showAuthGate("Session key could not be verified. Enter your clearance key.");
+    }
+  }
+
   let reportsData = [];
   let edgesData = [];
   let referenceData = [];
@@ -1360,6 +1419,7 @@
         body: JSON.stringify({
           tier: TIER,
           key: clearanceKey,
+          passcode: clearanceKey,
           action: existingId ? "update" : "create",
           data: data
         })
@@ -2475,6 +2535,7 @@
         body: JSON.stringify({
           tier: TIER,
           key: clearanceKey,
+          passcode: clearanceKey,
           action: action,
           id: id,
           data: { ...item, classification: chosenClass }
@@ -2496,10 +2557,10 @@
       return false;
     }
     try {
-      const url = `${SCRIPT_URL}?tier=${encodeURIComponent(TIER)}&key=${encodeURIComponent(clearanceKey)}`;
+      const url = `${SCRIPT_URL}?tier=${encodeURIComponent(TIER)}&key=${encodeURIComponent(clearanceKey)}&passcode=${encodeURIComponent(clearanceKey)}`;
       const res = await fetch(url);
       const data = await res.json();
-      if (data.error || !Array.isArray(data.reports)) {
+      if (!data || data.error || data.ok === false || !Array.isArray(data.reports)) {
         if (!fromAuthGate) {
           clearAllLedgerState();
           showAuthGate(data.error || "Session unauthorized.");
@@ -2584,7 +2645,7 @@
   document.getElementById("dos-type-filter").innerHTML = `<option value="ALL">All Types</option>` + buildTypeOptions("");
   renderLegend();
   switchRegion("Trosky");
-  showAuthGate("");
+  attemptAutoUnlock();
 </script>
 </body>
 </html>
