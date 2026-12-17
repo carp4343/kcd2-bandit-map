@@ -430,12 +430,12 @@
   // Optional fallback target URLs if your Apps Script returns a target/portal identifier
   // or redirect URL instead of rendering HTML directly.
   const FALLBACK_TARGETS = {
-  informant: "https://carp4343.github.io/kcd2-bandit-map/informant.html",
-  editor: "https://carp4343.github.io/kcd2-bandit-map/editor.html",
-  secret: "https://carp4343.github.io/kcd2-bandit-map/editor.html",
-  classified: "https://carp4343.github.io/kcd2-bandit-map/editor.html",
-  admin: "https://carp4343.github.io/kcd2-bandit-map/editor.html"
-};
+    informant: "https://carp4343.github.io/kcd2-bandit-map/informant.html",
+    editor: "https://carp4343.github.io/kcd2-bandit-map/editor.html",
+    secret: "https://carp4343.github.io/kcd2-bandit-map/editor.html",
+    classified: "https://carp4343.github.io/kcd2-bandit-map/editor.html",
+    admin: "https://carp4343.github.io/kcd2-bandit-map/editor.html"
+  };
 
   const MAPS = {
     Trosky: {
@@ -591,12 +591,56 @@
       }
     }
 
-    // Last-resort fallback: navigate to Apps Script URL with action/passcode query parameters
-    // if the backend expects GET-style routing rather than JSON/HTML body response.
-    const fallbackUrl = new URL(SCRIPT_URL);
-    fallbackUrl.searchParams.set("action", "login");
-    fallbackUrl.searchParams.set("passcode", passcode);
-    window.location.assign(fallbackUrl.toString());
+    // Do NOT redirect directly to SCRIPT_URL (which returns raw JSON).
+    // Instead, infer the target portal from the entered passcode/response and hand off to the portal HTML.
+    let inferredRole = "";
+    if (payload && typeof payload === "object") {
+      const candidateFields = [
+        payload.role, payload.portal, payload.destination, payload.target,
+        payload.view, payload.tier, payload.access, payload.level
+      ];
+      for (const field of candidateFields) {
+        if (!field) continue;
+        const val = String(field).trim().toLowerCase();
+        if (FALLBACK_TARGETS[val]) {
+          inferredRole = val;
+          break;
+        }
+        if (val.includes("informant")) {
+          inferredRole = "informant";
+          break;
+        }
+        if (val.includes("class") || val.includes("secret") || val.includes("editor") || val.includes("admin")) {
+          inferredRole = "classified";
+          break;
+        }
+      }
+    }
+
+    if (!inferredRole) {
+      const pLower = String(passcode || "").trim().toLowerCase();
+      if (pLower.includes("informant")) {
+        inferredRole = "informant";
+      } else if (pLower.includes("class") || pLower.includes("secret") || pLower.includes("editor") || pLower.includes("admin")) {
+        inferredRole = "classified";
+      }
+    }
+
+    if (inferredRole && FALLBACK_TARGETS[inferredRole]) {
+      const resolvedKey = (payload && typeof payload === "object" && (payload.key || payload.passcode || payload.token)) || passcode;
+      const resolvedTier = inferredRole === "informant" ? "informant" : "classified";
+      try {
+        window.name = "BOHEMIA_AUTH:" + JSON.stringify({
+          tier: resolvedTier,
+          key: String(resolvedKey || "").trim()
+        });
+      } catch (_) {}
+      const target = new URL(FALLBACK_TARGETS[inferredRole], window.location.href);
+      window.location.assign(target.toString());
+      return;
+    }
+
+    showLoginError("Authentication succeeded, but no portal destination was returned. Please check your passcode.");
   }
 
   async function submitLogin(event) {
