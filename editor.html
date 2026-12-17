@@ -2353,7 +2353,7 @@
     }).join("");
   }
 
-  // =========================================================
+    // =========================================================
   // MIND MAP VIEW (ELASTIC SPRING DRAG + ZOOM & PAN)
   // =========================================================
 
@@ -2785,34 +2785,73 @@
       });
     }
 
-    // Soft, elastic drag follow: connected nodes yield loosely and edges stretch/compress
-    // comfortably rather than acting like stiff rods, keeping unrelated nodes still.
+    // Soft spring follow on direct neighbors + collision separation so nodes don't pile up
     function applyElasticDragFollow(draggedNode, dx, dy) {
       draggedNode.x += dx;
       draggedNode.y += dy;
       customNodeCoords.set(draggedNode.id, { x: draggedNode.x, y: draggedNode.y });
 
-      const restLen = 128;
+      const restLen = 135;
       const hop1 = adjacency.get(draggedNode.id) || [];
       hop1.forEach(nbId => {
         const nb = nodeById.get(nbId);
         if (!nb || nb.id === draggedNode.id) return;
 
-        // Gentle slip so the dragged node can move relative to neighbors without stiffly towing them
-        nb.x += dx * 0.24;
-        nb.y += dy * 0.24;
+        nb.x += dx * 0.2;
+        nb.y += dy * 0.2;
 
-        // Soft spring toward a relaxed distance so links stretch/compress flexibly
         const vx = draggedNode.x - nb.x;
         const vy = draggedNode.y - nb.y;
         const dist = Math.max(Math.hypot(vx, vy), 1);
         const stretch = dist - restLen;
-        const springPull = stretch * 0.085;
-        nb.x += (vx / dist) * springPull;
-        nb.y += (vy / dist) * springPull;
+        if (stretch > 0) {
+          const springPull = stretch * 0.075;
+          nb.x += (vx / dist) * springPull;
+          nb.y += (vy / dist) * springPull;
+        }
 
         customNodeCoords.set(nb.id, { x: nb.x, y: nb.y });
       });
+
+      // Prevent nodes (especially bunched neighbors) from overlapping
+      for (let pass = 0; pass < 3; pass++) {
+        for (let i = 0; i < visibleNodes.length; i++) {
+          for (let j = i + 1; j < visibleNodes.length; j++) {
+            const a = visibleNodes[i];
+            const b = visibleNodes[j];
+            const ddx = b.x - a.x;
+            const ddy = b.y - a.y;
+            const dist = Math.max(Math.hypot(ddx, ddy), 0.01);
+            const minSep = a.r + b.r + 58 + Math.min(Math.max(a.label.length, b.label.length) * 1.8, 36);
+            if (dist < minSep) {
+              const overlap = minSep - dist;
+              const ux = ddx / dist;
+              const uy = ddy / dist;
+
+              const aLocked = a.id === draggedNode.id;
+              const bLocked = b.id === draggedNode.id;
+
+              if (aLocked && !bLocked) {
+                b.x += ux * overlap * 0.75;
+                b.y += uy * overlap * 0.75;
+                customNodeCoords.set(b.id, { x: b.x, y: b.y });
+              } else if (bLocked && !aLocked) {
+                a.x -= ux * overlap * 0.75;
+                a.y -= uy * overlap * 0.75;
+                customNodeCoords.set(a.id, { x: a.x, y: a.y });
+              } else if (!aLocked && !bLocked) {
+                const half = overlap * 0.42;
+                a.x -= ux * half;
+                a.y -= uy * half;
+                b.x += ux * half;
+                b.y += uy * half;
+                customNodeCoords.set(a.id, { x: a.x, y: a.y });
+                customNodeCoords.set(b.id, { x: b.x, y: b.y });
+              }
+            }
+          }
+        }
+      }
     }
 
     function applyVisualIsolation() {
