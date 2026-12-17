@@ -436,7 +436,6 @@
     .class-top-secret { background: #450a0a; color: #fecaca; border-color: #f87171; }
     .status-pending { background: #78350f; color: #fde68a; border-color: #f59e0b; }
 
-    /* Rich formatting for Dossier Drawer & Map Popups */
     .dossier-rich-body {
       font-size: 0.9rem;
       line-height: 1.58;
@@ -945,7 +944,7 @@
   <!-- 3. MIND MAP VIEW -->
   <section id="view-mindmap" class="view-pane">
     <div class="view-toolbar" style="margin-bottom:0; padding:10px 16px; background:#1c1713;">
-      <h2>Connectivity Mind Map <span style="font-size:0.74rem; color:#b5a68e; font-weight:normal;">(Scroll to zoom &bull; Drag canvas to pan &bull; Drag node to move &bull; Click node to open)</span></h2>
+      <h2>Connectivity Mind Map <span style="font-size:0.74rem; color:#b5a68e; font-weight:normal;">(Scroll to zoom &bull; Drag canvas to pan &bull; Drag node with links &bull; Click node to open)</span></h2>
       <div class="filter-strip">
         <select id="mm-time" onchange="renderMindMap()">
           <option value="ALL">All Time</option>
@@ -2355,7 +2354,7 @@
   }
 
   // =========================================================
-  // MIND MAP VIEW (CALM INTERACTION + ZOOM & PAN)
+  // MIND MAP VIEW (LOCAL LINK-FOLLOWING DRAG + ZOOM & PAN)
   // =========================================================
 
   let mmScale = 1.0;
@@ -2716,9 +2715,15 @@
     });
 
     const nodeById = new Map(visibleNodes.map(n => [n.id, n]));
+    const adjacency = new Map();
+    visibleNodes.forEach(n => adjacency.set(n.id, []));
+    visibleLinks.forEach(l => {
+      adjacency.get(l.source)?.push(l.target);
+      adjacency.get(l.target)?.push(l.source);
+    });
 
-    // Initial layout relaxation only for unlocked nodes
-    for (let iter = 0; iter < 120; iter++) {
+    // Initial gentle spacing for unlocked nodes only
+    for (let iter = 0; iter < 110; iter++) {
       for (let i = 0; i < visibleNodes.length; i++) {
         for (let j = i + 1; j < visibleNodes.length; j++) {
           const a = visibleNodes[i], b = visibleNodes[j];
@@ -2726,12 +2731,10 @@
           const dist = Math.max(Math.hypot(dx, dy), 1);
           const minClearance = a.r + b.r + 74 + Math.max(a.label.length, b.label.length) * 2.4;
           if (dist < minClearance) {
-            const push = (minClearance - dist) * 0.22;
+            const push = (minClearance - dist) * 0.2;
             const ux = dx / dist, uy = dy / dist;
-            const aFixed = customNodeCoords.has(a.id);
-            const bFixed = customNodeCoords.has(b.id);
-            if (!aFixed) { a.x -= ux * push; a.y -= uy * push; }
-            if (!bFixed) { b.x += ux * push; b.y += uy * push; }
+            if (!customNodeCoords.has(a.id)) { a.x -= ux * push; a.y -= uy * push; }
+            if (!customNodeCoords.has(b.id)) { b.x += ux * push; b.y += uy * push; }
           }
         }
       }
@@ -2740,7 +2743,7 @@
         if (!a || !b) return;
         const dx = b.x - a.x, dy = b.y - a.y;
         const dist = Math.max(Math.hypot(dx, dy), 1);
-        const pull = (dist - 125) * 0.025;
+        const pull = (dist - 125) * 0.022;
         const ux = dx / dist, uy = dy / dist;
         if (!customNodeCoords.has(a.id)) { a.x += ux * pull; a.y += uy * pull; }
         if (!customNodeCoords.has(b.id)) { b.x -= ux * pull; b.y -= uy * pull; }
@@ -2780,6 +2783,59 @@
         line.setAttribute("x2", b.x);
         line.setAttribute("y2", b.y);
       });
+    }
+
+    // Bring connected neighbors along locally when dragging a node,
+    // without pulling the rest of the graph across the screen.
+    function applyLocalDragFollow(draggedNode, dx, dy, affectedSet) {
+      draggedNode.x += dx;
+      draggedNode.y += dy;
+      customNodeCoords.set(draggedNode.id, { x: draggedNode.x, y: draggedNode.y });
+      affectedSet.add(draggedNode.id);
+
+      const hop1 = adjacency.get(draggedNode.id) || [];
+      hop1.forEach(nbId => {
+        const nb = nodeById.get(nbId);
+        if (!nb || nb.id === draggedNode.id) return;
+        nb.x += dx * 0.68;
+        nb.y += dy * 0.68;
+        customNodeCoords.set(nb.id, { x: nb.x, y: nb.y });
+        affectedSet.add(nb.id);
+
+        // Gentle second-hop follow so multi-step chains stay cohesive
+        const hop2 = adjacency.get(nb.id) || [];
+        hop2.forEach(nb2Id => {
+          const nb2 = nodeById.get(nb2Id);
+          if (!nb2 || affectedSet.has(nb2.id)) return;
+          nb2.x += dx * 0.25;
+          nb2.y += dy * 0.25;
+          customNodeCoords.set(nb2.id, { x: nb2.x, y: nb2.y });
+          affectedSet.add(nb2.id);
+        });
+      });
+
+      // Soft local collision nudge only among the dragged node + its moved neighbors
+      const movedNodes = Array.from(affectedSet).map(id => nodeById.get(id)).filter(Boolean);
+      for (let i = 0; i < movedNodes.length; i++) {
+        for (let j = i + 1; j < movedNodes.length; j++) {
+          const a = movedNodes[i], b = movedNodes[j];
+          if (a.id === draggedNode.id || b.id === draggedNode.id) continue;
+          const sepX = b.x - a.x;
+          const sepY = b.y - a.y;
+          const dist = Math.max(Math.hypot(sepX, sepY), 1);
+          const minSep = a.r + b.r + 54;
+          if (dist < minSep) {
+            const nudge = (minSep - dist) * 0.25;
+            const ux = sepX / dist, uy = sepY / dist;
+            a.x -= ux * nudge;
+            a.y -= uy * nudge;
+            b.x += ux * nudge;
+            b.y += uy * nudge;
+            customNodeCoords.set(a.id, { x: a.x, y: a.y });
+            customNodeCoords.set(b.id, { x: b.x, y: b.y });
+          }
+        }
+      }
     }
 
     function applyVisualIsolation() {
@@ -2900,9 +2956,7 @@
         startClientX = ev.clientX;
         startClientY = ev.clientY;
 
-        n.x += dx;
-        n.y += dy;
-        customNodeCoords.set(n.id, { x: n.x, y: n.y });
+        applyLocalDragFollow(n, dx, dy, new Set());
         syncPositionsToDom();
       });
 
@@ -2911,7 +2965,6 @@
         isDragging = false;
         try { g.releasePointerCapture(ev.pointerId); } catch (_) {}
 
-        // Clean click: open entry without re-shaking or shifting the graph
         if (movedDistance < 6) {
           focusedNodeId = n.id;
           applyVisualIsolation();
