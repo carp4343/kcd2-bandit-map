@@ -123,6 +123,11 @@
       font-size: 0.82rem;
       text-decoration: none;
     }
+    input[type="color"] {
+      padding: 2px 4px;
+      height: 32px;
+      cursor: pointer;
+    }
     button, .btn-link {
       cursor: pointer;
       font-weight: bold;
@@ -494,6 +499,47 @@
       cursor: grab;
     }
     #mindmap-canvas.panning { cursor: grabbing; }
+
+    #mindmap-legend {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      background: rgba(24, 19, 15, 0.94);
+      border: 1px solid #8c6d46;
+      border-radius: 6px;
+      padding: 8px 10px;
+      max-width: 265px;
+      max-height: 245px;
+      overflow-y: auto;
+      font-size: 0.72rem;
+      color: #dfd2b8;
+      z-index: 25;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.72);
+    }
+    #mindmap-legend h4 {
+      font-size: 0.7rem;
+      color: #d4af37;
+      text-transform: uppercase;
+      margin: 6px 0 3px;
+      border-bottom: 1px solid #443627;
+      padding-bottom: 2px;
+    }
+    #mindmap-legend h4:first-child { margin-top: 0; }
+    .mm-leg-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 2px 0;
+    }
+    .mm-leg-swatch {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+      border: 1px solid #f0e6d2;
+      background-size: cover;
+      background-position: center;
+    }
+
     .mm-zoom-controls {
       position: absolute;
       bottom: 14px;
@@ -964,6 +1010,11 @@
           <option value="Secret">Secret</option>
           <option value="Top Secret">Top Secret</option>
         </select>
+        <select id="mm-group" onchange="renderMindMap()" title="Cluster grouping mode">
+          <option value="cluster">Group: Connected</option>
+          <option value="region">Group: Region</option>
+          <option value="kind">Group: Node Kind</option>
+        </select>
         <label style="font-size:0.78rem; color:#cbb99b; display:inline-flex; align-items:center; gap:4px;">
           <input id="mm-show-ghosts" type="checkbox" checked onchange="renderMindMap()" /> Unwritten Topic Nodes
         </label>
@@ -973,6 +1024,7 @@
     </div>
     <div id="mindmap-layout">
       <svg id="mindmap-canvas"></svg>
+      <div id="mindmap-legend"></div>
       <div class="mm-zoom-controls" aria-label="Mind Map Zoom Controls">
         <button type="button" onclick="stepMindMapZoom(-0.18)" title="Zoom out">&minus;</button>
         <span id="mm-zoom-label" class="mm-zoom-readout">100%</span>
@@ -1041,6 +1093,29 @@
   try { sessionStorage.removeItem("kcd2_classified_key"); } catch (_) {}
   let clearanceKey = "";
   let isAuthenticated = false;
+
+  // Faction/Emblem Registry + per-node overrides (synced with Apps Script NodeStyles tab)
+  let nodeStylesMap = {};
+  let factionRegistry = {};
+  let pendingStyleUploadCallback = null;
+
+  function rebuildFactionRegistryFromStyles() {
+    factionRegistry = {};
+    Object.values(nodeStylesMap || {}).forEach(st => {
+      if (!st || !st.label || st.mode === "default") return;
+      const key = st.label.trim().toLowerCase();
+      if (!factionRegistry[key]) {
+        factionRegistry[key] = {
+          label: st.label.trim(),
+          mode: st.mode || "color",
+          primary: st.primary || "#7f1d1d",
+          secondary: st.secondary || "#f3e8d0",
+          pattern: st.pattern || "diagonal",
+          image_url: st.image_url || ""
+        };
+      }
+    });
+  }
 
   function extractInitialAuthKey() {
     try {
@@ -1132,6 +1207,9 @@
     reportsData = [];
     edgesData = [];
     referenceData = [];
+    nodeStylesMap = {};
+    factionRegistry = {};
+    pendingStyleUploadCallback = null;
     focusedNodeId = null;
     hoveredNodeId = null;
     selectedRefId = null;
@@ -1147,6 +1225,7 @@
     document.getElementById("ref-index").innerHTML = "";
     document.getElementById("ref-reader").innerHTML = `<p style="color:#b5a68e;">Authentication required.</p>`;
     document.getElementById("mindmap-canvas").innerHTML = "";
+    document.getElementById("mindmap-legend").innerHTML = "";
     document.getElementById("pending-badge").textContent = "0";
     document.getElementById("map-status-count").textContent = "Authentication required.";
   }
@@ -1478,6 +1557,7 @@
     const backlinks = getBacklinksForReport(r);
     const hasCoords = r.y !== "" && r.y !== null && r.x !== "" && r.x !== null && !isNaN(Number(r.y)) && !isNaN(Number(r.x));
     const sheetUrl = getSheetRowUrl(r, "Reports");
+    const hasCustomStyle = Boolean(nodeStylesMap[r.id] && nodeStylesMap[r.id].mode !== "default");
 
     const locateBtn = hasCoords
       ? `<button onclick="jumpToMapPin('${escapeAttr(r.region || "Trosky")}', ${Number(r.y)}, ${Number(r.x)})">Locate on Map</button>`
@@ -1505,6 +1585,7 @@
         <span class="badge ${classBadgeCss(r.classification)}">${escapeHtml(r.classification || "Confidential")}</span>
         <span class="badge" style="background:#322920; border:1px solid #6e583f;">${escapeHtml(r.type || "Other")}</span>
         ${!isDefinition ? `<span class="badge" style="background:#2b241d; border:1px solid #554433;">${escapeHtml(r.status || "Active")}</span>` : ""}
+        ${hasCustomStyle ? `<span class="badge" style="background:#3b2d14; border-color:#d4af37; color:#f8edd2;">Faction: ${escapeHtml(nodeStylesMap[r.id].label || "Custom")}</span>` : ""}
         <span style="margin-left:auto; font-size:0.78rem; color:#cbb99b;">${escapeHtml(r.id)}</span>
       </div>
 
@@ -1519,6 +1600,7 @@
       <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
         ${locateBtn}
         <button onclick="focusMindMapOnNode('${escapeAttr(r.id)}')">View in Mind Map</button>
+        <button onclick="openNodeStyleEditor('${escapeAttr(r.id)}', '${escapeAttr(r.title || r.id)}')">Node Faction / Crest</button>
         <button onclick="openReportWriter(${JSON.stringify(r).replace(/"/g, "&quot;")})">Edit</button>
         <a class="btn-link sheet-row-link" href="${escapeAttr(sheetUrl)}" target="_blank" rel="noopener">Sheet Row &rarr;</a>
       </div>
@@ -1539,6 +1621,325 @@
     }
     map.setView([y, x], Math.max(map.getZoom(), -0.5));
     renderMapMarkers();
+  }
+
+  // =========================================================
+  // FACTION / EMBLEM REGISTRY & PER-NODE STYLE EDITOR
+  // =========================================================
+
+  function getEffectiveNodeStyle(nodeId) {
+    const st = nodeStylesMap[nodeId];
+    if (!st || st.mode === "default") return null;
+    return st;
+  }
+
+  function openNodeStyleEditor(targetId, targetLabel = "") {
+    if (!isAuthenticated || !clearanceKey) return showAuthGate();
+    const existing = nodeStylesMap[targetId] || {
+      target_id: targetId,
+      mode: "default",
+      label: "",
+      primary: "#7f1d1d",
+      secondary: "#f3e8d0",
+      pattern: "diagonal",
+      image_url: ""
+    };
+
+    const registryEntries = Object.values(factionRegistry);
+    const registryOptions = registryEntries.map(f =>
+      `<option value="${escapeAttr(f.label.toLowerCase())}">${escapeHtml(f.label)} (${escapeHtml(f.mode)})</option>`
+    ).join("");
+
+    const html = `
+      <form onsubmit="saveNodeStyleEditor(event, '${escapeAttr(targetId)}')" style="display:flex; flex-direction:column; gap:10px;">
+        <p style="font-size:0.78rem; color:#cbb99b; line-height:1.45;">
+          Shape, initial crime-type color, and outline remain automatic. Use overrides only when you want a faction color, heraldic pattern, or uploaded crest inside <strong>${escapeHtml(targetLabel || targetId)}</strong>.
+        </p>
+
+        <div class="form-field">
+          <label>Apply Existing Faction / Registry Entry</label>
+          <select id="ns-registry" onchange="applyRegistryToNodeEditor(this.value)">
+            <option value="">-- Custom / New Faction --</option>
+            ${registryOptions}
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label>Fill Mode</label>
+          <select id="ns-mode">
+            <option value="default" ${existing.mode === "default" ? "selected" : ""}>Default (Auto Crime-Type Color)</option>
+            <option value="color" ${existing.mode === "color" ? "selected" : ""}>Solid Faction Color</option>
+            <option value="pattern" ${existing.mode === "pattern" ? "selected" : ""}>Heraldic Pattern (2-Color)</option>
+            <option value="emblem" ${existing.mode === "emblem" ? "selected" : ""}>Heraldry Crest / Image (Cloudinary)</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label>Faction / Registry Label (Shown in Legend)</label>
+          <input id="ns-label" value="${escapeAttr(existing.label || "")}" placeholder="e.g., Trosky Garrison, Semine, League" />
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Primary Color</label>
+            <input id="ns-primary" type="color" value="${escapeAttr(existing.primary || "#7f1d1d")}" />
+          </div>
+          <div class="form-field">
+            <label>Secondary Color</label>
+            <input id="ns-secondary" type="color" value="${escapeAttr(existing.secondary || "#f3e8d0")}" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>Heraldic Division / Pattern</label>
+          <select id="ns-pattern">
+            ${["diagonal", "crosshatch", "halved", "quartered", "dots", "chevrons"].map(p =>
+              `<option value="${p}" ${(existing.pattern || "diagonal") === p ? "selected" : ""}>${p}</option>`
+            ).join("")}
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label>Crest / Emblem Image URL</label>
+          <div style="display:flex; gap:6px;">
+            <input id="ns-image" value="${escapeAttr(existing.image_url || "")}" placeholder="https://res.cloudinary.com/..." style="flex:1;" />
+            <button type="button" class="gold-btn" onclick="triggerStyleCrestUpload()">Upload Crest</button>
+          </div>
+          <div id="ns-upload-status" style="font-size:0.74rem; color:#cbb99b; min-height:16px;"></div>
+        </div>
+
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="submit" id="ns-save-btn" class="active" style="flex:1; justify-content:center;">Save Style</button>
+          <button type="button" onclick="deleteNodeStyleEditor('${escapeAttr(targetId)}')">Reset to Auto</button>
+        </div>
+      </form>
+    `;
+    openDrawer(`Node Style: ${targetId}`, html);
+  }
+
+  function applyRegistryToNodeEditor(key) {
+    if (!key || !factionRegistry[key]) return;
+    const f = factionRegistry[key];
+    document.getElementById("ns-mode").value = f.mode || "color";
+    document.getElementById("ns-label").value = f.label || "";
+    document.getElementById("ns-primary").value = f.primary || "#7f1d1d";
+    document.getElementById("ns-secondary").value = f.secondary || "#f3e8d0";
+    document.getElementById("ns-pattern").value = f.pattern || "diagonal";
+    document.getElementById("ns-image").value = f.image_url || "";
+  }
+
+  async function uploadFileToCloudinary(file) {
+    const sigRes = await fetch(SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        tier: TIER,
+        key: clearanceKey,
+        passcode: clearanceKey,
+        action: "get_upload_signature"
+      })
+    });
+    const sigData = await sigRes.json();
+    const cloudName = sigData && (sigData.cloud_name || sigData.cloudName);
+    const apiKey = sigData && (sigData.api_key || sigData.apiKey);
+    if (!sigData || sigData.ok === false || !cloudName || !apiKey) {
+      throw new Error(sigData?.error || "Could not obtain upload signature.");
+    }
+
+    const form = new FormData();
+    form.append("file", file);
+    form.append("api_key", apiKey);
+    form.append("timestamp", sigData.timestamp);
+    form.append("folder", sigData.folder);
+    form.append("signature", sigData.signature);
+
+    const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`, {
+      method: "POST",
+      body: form
+    });
+    const uploadData = await uploadRes.json();
+    if (!uploadRes.ok || !uploadData.secure_url) {
+      throw new Error(uploadData?.error?.message || "Cloudinary upload failed.");
+    }
+    return uploadData.secure_url;
+  }
+
+  function triggerStyleCrestUpload() {
+    if (!isAuthenticated || !clearanceKey) return showAuthGate();
+    const input = document.getElementById("media-upload-input");
+    if (!input) return;
+    pendingStyleUploadCallback = async (file) => {
+      const statusEl = document.getElementById("ns-upload-status");
+      const imgInput = document.getElementById("ns-image");
+      const modeSel = document.getElementById("ns-mode");
+      if (statusEl) { statusEl.style.color = "#cbb99b"; statusEl.textContent = "Uploading crest..."; }
+      try {
+        const url = await uploadFileToCloudinary(file);
+        if (imgInput) imgInput.value = url;
+        if (modeSel) modeSel.value = "emblem";
+        if (statusEl) { statusEl.style.color = "#86efac"; statusEl.textContent = "Crest uploaded."; }
+      } catch (err) {
+        if (statusEl) { statusEl.style.color = "#f87171"; statusEl.textContent = err.message || "Upload failed."; }
+      }
+    };
+    input.value = "";
+    input.onchange = async () => {
+      const file = input.files && input.files[0];
+      const cb = pendingStyleUploadCallback;
+      pendingStyleUploadCallback = null;
+      input.value = "";
+      if (file && cb) await cb(file);
+    };
+    input.click();
+  }
+
+  async function saveNodeStyleEditor(e, targetId) {
+    e.preventDefault();
+    if (!isAuthenticated || !clearanceKey) return showAuthGate();
+    const mode = document.getElementById("ns-mode").value;
+    if (mode === "default") {
+      await deleteNodeStyleEditor(targetId);
+      return;
+    }
+
+    const btn = document.getElementById("ns-save-btn");
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+
+    const styleObj = {
+      target_id: targetId,
+      mode: mode,
+      label: document.getElementById("ns-label").value.trim() || "Custom Faction",
+      primary: document.getElementById("ns-primary").value,
+      secondary: document.getElementById("ns-secondary").value,
+      pattern: document.getElementById("ns-pattern").value,
+      image_url: document.getElementById("ns-image").value.trim()
+    };
+
+    try {
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tier: TIER,
+          key: clearanceKey,
+          passcode: clearanceKey,
+          action: "save_node_style",
+          data: styleObj
+        })
+      });
+      nodeStylesMap[targetId] = styleObj;
+      rebuildFactionRegistryFromStyles();
+      closeDrawer();
+      renderMindMap();
+      setTimeout(() => loadLedgerData(), 1000);
+    } catch (err) {
+      alert("Unable to save node style.");
+      btn.disabled = false;
+      btn.textContent = "Save Style";
+    }
+  }
+
+  async function deleteNodeStyleEditor(targetId) {
+    if (!isAuthenticated || !clearanceKey) return showAuthGate();
+    try {
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tier: TIER,
+          key: clearanceKey,
+          passcode: clearanceKey,
+          action: "delete_node_style",
+          target_id: targetId
+        })
+      });
+      delete nodeStylesMap[targetId];
+      rebuildFactionRegistryFromStyles();
+      closeDrawer();
+      renderMindMap();
+      setTimeout(() => loadLedgerData(), 1000);
+    } catch (err) {
+      alert("Unable to reset node style.");
+    }
+  }
+
+  function buildPatternSvgMarkup(patId, style) {
+    const c1 = escapeAttr(style.primary || "#7f1d1d");
+    const c2 = escapeAttr(style.secondary || "#f3e8d0");
+    switch (style.pattern) {
+      case "diagonal":
+        return `<pattern id="${patId}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="8" height="8" fill="${c1}"/>
+          <line x1="0" y1="0" x2="0" y2="8" stroke="${c2}" stroke-width="3" stroke-opacity="0.82"/>
+        </pattern>`;
+      case "crosshatch":
+        return `<pattern id="${patId}" width="8" height="8" patternUnits="userSpaceOnUse">
+          <rect width="8" height="8" fill="${c1}"/>
+          <path d="M0 8L8 0M-2 2L2 -2M6 10L10 6M0 0L8 8" stroke="${c2}" stroke-width="1.25" stroke-opacity="0.72"/>
+        </pattern>`;
+      case "halved":
+        return `<pattern id="${patId}" width="1" height="1" patternContentUnits="objectBoundingBox">
+          <rect x="0" y="0" width="0.5" height="1" fill="${c1}"/>
+          <rect x="0.5" y="0" width="0.5" height="1" fill="${c2}"/>
+        </pattern>`;
+      case "quartered":
+        return `<pattern id="${patId}" width="1" height="1" patternContentUnits="objectBoundingBox">
+          <rect x="0" y="0" width="0.5" height="0.5" fill="${c1}"/>
+          <rect x="0.5" y="0" width="0.5" height="0.5" fill="${c2}"/>
+          <rect x="0" y="0.5" width="0.5" height="0.5" fill="${c2}"/>
+          <rect x="0.5" y="0.5" width="0.5" height="0.5" fill="${c1}"/>
+        </pattern>`;
+      case "dots":
+        return `<pattern id="${patId}" width="7" height="7" patternUnits="userSpaceOnUse">
+          <rect width="7" height="7" fill="${c1}"/>
+          <circle cx="3.5" cy="3.5" r="1.45" fill="${c2}" fill-opacity="0.88"/>
+        </pattern>`;
+      case "chevrons":
+        return `<pattern id="${patId}" width="10" height="8" patternUnits="userSpaceOnUse">
+          <rect width="10" height="8" fill="${c1}"/>
+          <path d="M0 6L5 2L10 6" fill="none" stroke="${c2}" stroke-width="1.7"/>
+        </pattern>`;
+      default:
+        return "";
+    }
+  }
+
+  function renderMindMapLegend(visibleNodes) {
+    const el = document.getElementById("mindmap-legend");
+    if (!el) return;
+
+    const activeFactions = new Map();
+    visibleNodes.forEach(n => {
+      const st = getEffectiveNodeStyle(n.id);
+      if (st && st.label) {
+        const key = st.label.trim().toLowerCase();
+        if (!activeFactions.has(key)) activeFactions.set(key, st);
+      }
+    });
+
+    const factionHtml = activeFactions.size
+      ? `<h4>Active Factions / Crests</h4>` + Array.from(activeFactions.values()).map(st => {
+          const bg = (st.mode === "emblem" && st.image_url)
+            ? `background-image:url('${escapeAttr(st.image_url)}')`
+            : `background:${escapeAttr(st.primary || "#7f1d1d")}`;
+          return `<div class="mm-leg-row">
+            <span class="mm-leg-swatch" style="${bg}; border-radius:50%;"></span>
+            <span>${escapeHtml(st.label)}</span>
+          </div>`;
+        }).join("")
+      : "";
+
+    el.innerHTML = `
+      <h4>Auto Shapes</h4>
+      <div class="mm-leg-row"><span class="mm-leg-swatch" style="border-radius:50%; background:#5a4935;"></span><span>Map Pin</span></div>
+      <div class="mm-leg-row"><span class="mm-leg-swatch" style="border-radius:2px; background:#5a4935;"></span><span>Unpinned Dossier</span></div>
+      <div class="mm-leg-row"><span class="mm-leg-swatch" style="border-radius:4px; background:#b48a3c;"></span><span>Definition / Topic</span></div>
+      <div class="mm-leg-row"><span class="mm-leg-swatch" style="border-radius:50%; border-style:dashed; background:#9a8462;"></span><span>Unwritten Topic</span></div>
+      ${factionHtml}
+    `;
   }
 
   // =========================================================
@@ -1675,6 +2076,7 @@
     if (!isAuthenticated || !clearanceKey) return showAuthGate();
     const input = document.getElementById("media-upload-input");
     if (!input) return;
+    pendingStyleUploadCallback = null;
     input.value = "";
     input.onchange = () => handleSignedCloudinaryUpload(input, textareaId);
     input.click();
@@ -1695,38 +2097,8 @@
     ta.value = ta.value.slice(0, start) + placeholder + ta.value.slice(end);
 
     try {
-      const sigRes = await fetch(SCRIPT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          tier: TIER,
-          key: clearanceKey,
-          passcode: clearanceKey,
-          action: "get_upload_signature"
-        })
-      });
-      const sigData = await sigRes.json();
-      if (!sigData || !sigData.ok) {
-        throw new Error(sigData?.error || "Could not obtain upload signature.");
-      }
-
-      const form = new FormData();
-      form.append("file", file);
-      form.append("api_key", sigData.apiKey);
-      form.append("timestamp", sigData.timestamp);
-      form.append("folder", sigData.folder);
-      form.append("signature", sigData.signature);
-
-      const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/${sigData.cloudName}/image/upload`, {
-        method: "POST",
-        body: form
-      });
-      const uploadData = await uploadRes.json();
-      if (!uploadData || !uploadData.secure_url) {
-        throw new Error(uploadData?.error?.message || "Cloudinary upload failed.");
-      }
-
-      ta.value = ta.value.replace(placeholder, `\n![${caption}](${uploadData.secure_url})\n`);
+      const url = await uploadFileToCloudinary(file);
+      ta.value = ta.value.replace(placeholder, `\n![${caption}](${url})\n`);
     } catch (err) {
       ta.value = ta.value.replace(placeholder, "");
       alert("Image upload failed: " + (err && err.message ? err.message : "Unknown error"));
@@ -2424,7 +2796,7 @@
   }
 
   // =========================================================
-  // MIND MAP VIEW (ELASTIC SPRING DRAG + ZOOM & PAN)
+  // MIND MAP VIEW (ELASTIC SPRING DRAG + OUTLIER RING + FACTION/CREST OVERRIDES)
   // =========================================================
 
   let mmScale = 1.0;
@@ -2745,8 +3117,8 @@
     }
 
     const groupKeys = Array.from(groupMap.keys());
-    const ringRx = Math.max(135, width * 0.3);
-    const ringRy = Math.max(110, height * 0.27);
+    const ringRx = Math.max(135, width * 0.28);
+    const ringRy = Math.max(110, height * 0.25);
     const groupCenters = new Map();
 
     groupKeys.forEach((gk, idx) => {
@@ -2754,7 +3126,7 @@
       if (groupKeys.length === 1) {
         groupCenters.set(gk, { x: cx, y: cy });
       } else if (idx === 0 && members.length >= Math.ceil(visibleNodes.length * 0.45)) {
-        groupCenters.set(gk, { x: cx - width * 0.05, y: cy });
+        groupCenters.set(gk, { x: cx - width * 0.04, y: cy });
       } else {
         const angle = (2 * Math.PI * idx) / groupKeys.length - Math.PI / 2;
         groupCenters.set(gk, {
@@ -2764,8 +3136,13 @@
       }
     });
 
+    const outliers = visibleNodes.filter(n => n.degree === 0);
+    const outlierRx = Math.max(220, width * 0.44);
+    const outlierRy = Math.max(170, height * 0.41);
+
     visibleNodes.forEach((n, i) => {
       n.r = Math.min(16, 8 + n.degree * 1.4);
+      const isOutlier = n.degree === 0;
       const gk = nodeToGroup.get(n.id);
       const gc = groupCenters.get(gk) || { x: cx, y: cy };
       n.groupKey = gk;
@@ -2774,10 +3151,15 @@
         const saved = customNodeCoords.get(n.id);
         n.x = saved.x;
         n.y = saved.y;
+      } else if (isOutlier) {
+        const oIdx = Math.max(0, outliers.findIndex(o => o.id === n.id));
+        const angle = (2 * Math.PI * oIdx) / Math.max(outliers.length, 1) - Math.PI / 3;
+        n.x = cx + Math.cos(angle) * outlierRx;
+        n.y = cy + Math.sin(angle) * outlierRy;
       } else {
         const members = groupMap.get(gk) || [n.id];
         const localIdx = Math.max(0, members.indexOf(n.id));
-        const localRadius = Math.min(175, 42 + Math.sqrt(members.length) * 32);
+        const localRadius = Math.min(160, 38 + Math.sqrt(members.length) * 28);
         const angle = (2 * Math.PI * localIdx) / Math.max(members.length, 1) + (i * 0.16);
         n.x = gc.x + Math.cos(angle) * localRadius;
         n.y = gc.y + Math.sin(angle) * localRadius;
@@ -2792,8 +3174,8 @@
       adjacency.get(l.target)?.push(l.source);
     });
 
-    // Initial gentle spacing for unlocked nodes only
-    for (let iter = 0; iter < 110; iter++) {
+    // Spacing for connected clusters while pushing isolated outliers out to the perimeter
+    for (let iter = 0; iter < 120; iter++) {
       for (let i = 0; i < visibleNodes.length; i++) {
         for (let j = i + 1; j < visibleNodes.length; j++) {
           const a = visibleNodes[i], b = visibleNodes[j];
@@ -2801,7 +3183,7 @@
           const dist = Math.max(Math.hypot(dx, dy), 1);
           const minClearance = a.r + b.r + 74 + Math.max(a.label.length, b.label.length) * 2.4;
           if (dist < minClearance) {
-            const push = (minClearance - dist) * 0.2;
+            const push = (minClearance - dist) * 0.22;
             const ux = dx / dist, uy = dy / dist;
             if (!customNodeCoords.has(a.id)) { a.x -= ux * push; a.y -= uy * push; }
             if (!customNodeCoords.has(b.id)) { b.x += ux * push; b.y += uy * push; }
@@ -2818,11 +3200,45 @@
         if (!customNodeCoords.has(a.id)) { a.x += ux * pull; a.y += uy * pull; }
         if (!customNodeCoords.has(b.id)) { b.x -= ux * pull; b.y -= uy * pull; }
       });
+      visibleNodes.forEach(n => {
+        if (customNodeCoords.has(n.id)) return;
+        if (n.degree === 0) {
+          const dx = n.x - cx, dy = n.y - cy;
+          const dist = Math.max(Math.hypot(dx, dy), 1);
+          const targetR = Math.min(outlierRx, outlierRy);
+          if (dist < targetR) {
+            n.x += (dx / dist) * 2.4;
+            n.y += (dy / dist) * 2.4;
+          }
+        }
+      });
     }
 
     const ns = "http://www.w3.org/2000/svg";
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     svg.innerHTML = "";
+
+    // Build SVG <defs> for custom faction patterns and circular/square emblem clips
+    const defs = document.createElementNS(ns, "defs");
+    const defsParts = [];
+    visibleNodes.forEach((n, idx) => {
+      const st = getEffectiveNodeStyle(n.id);
+      if (!st) return;
+      const r = n.r;
+      if (st.mode === "pattern") {
+        defsParts.push(buildPatternSvgMarkup(`pat-node-${idx}`, st));
+      }
+      if (st.mode === "emblem" && st.image_url) {
+        if (n.kind === "dossier" || n.kind === "definition") {
+          const rx = n.kind === "definition" ? 8 : 3;
+          defsParts.push(`<clipPath id="clip-node-${idx}"><rect x="${-r}" y="${-r}" width="${r * 2}" height="${r * 2}" rx="${rx}"/></clipPath>`);
+        } else {
+          defsParts.push(`<clipPath id="clip-node-${idx}"><circle cx="0" cy="0" r="${r}"/></clipPath>`);
+        }
+      }
+    });
+    defs.innerHTML = defsParts.join("");
+    svg.appendChild(defs);
 
     mmViewportGroup = document.createElementNS(ns, "g");
     const linksGroup = document.createElementNS(ns, "g");
@@ -2855,7 +3271,6 @@
       });
     }
 
-    // Soft spring follow on direct neighbors + collision separation so nodes don't pile up
     function applyElasticDragFollow(draggedNode, dx, dy) {
       draggedNode.x += dx;
       draggedNode.y += dy;
@@ -2883,7 +3298,6 @@
         customNodeCoords.set(nb.id, { x: nb.x, y: nb.y });
       });
 
-      // Prevent nodes (especially bunched neighbors) from overlapping
       for (let pass = 0; pass < 3; pass++) {
         for (let i = 0; i < visibleNodes.length; i++) {
           for (let j = i + 1; j < visibleNodes.length; j++) {
@@ -2962,12 +3376,19 @@
       });
     }
 
-    visibleNodes.forEach(n => {
+    visibleNodes.forEach((n, idx) => {
       const g = document.createElementNS(ns, "g");
       g.setAttribute("class", "graph-node");
       g.setAttribute("transform", `translate(${n.x}, ${n.y})`);
 
       const r = n.r;
+      const st = getEffectiveNodeStyle(n.id);
+      const fillValue = !st
+        ? n.color
+        : (st.mode === "pattern"
+            ? `url(#pat-node-${idx})`
+            : (st.mode === "emblem" ? (st.primary || "#221c16") : (st.primary || n.color)));
+
       if (n.kind === "dossier" || n.kind === "definition") {
         const rect = document.createElementNS(ns, "rect");
         rect.setAttribute("x", -r);
@@ -2975,18 +3396,30 @@
         rect.setAttribute("width", r * 2);
         rect.setAttribute("height", r * 2);
         rect.setAttribute("rx", n.kind === "definition" ? 8 : 3);
-        rect.setAttribute("fill", n.color);
+        rect.setAttribute("fill", fillValue);
         rect.setAttribute("stroke", n.id === focusedNodeId ? "#fff" : "#d4af37");
         rect.setAttribute("stroke-width", n.id === focusedNodeId ? "2.8" : "1.8");
         g.appendChild(rect);
       } else {
         const circle = document.createElementNS(ns, "circle");
         circle.setAttribute("r", r);
-        circle.setAttribute("fill", n.color);
+        circle.setAttribute("fill", fillValue);
         circle.setAttribute("stroke", n.id === focusedNodeId ? "#fff" : "#f0e6d2");
         circle.setAttribute("stroke-width", n.id === focusedNodeId ? "2.8" : "1.8");
         if (n.kind === "concept") circle.setAttribute("stroke-dasharray", "3,2");
         g.appendChild(circle);
+      }
+
+      if (st && st.mode === "emblem" && st.image_url) {
+        const img = document.createElementNS(ns, "image");
+        img.setAttribute("href", st.image_url);
+        img.setAttribute("x", -r);
+        img.setAttribute("y", -r);
+        img.setAttribute("width", r * 2);
+        img.setAttribute("height", r * 2);
+        img.setAttribute("preserveAspectRatio", "xMidYMid slice");
+        img.setAttribute("clip-path", `url(#clip-node-${idx})`);
+        g.appendChild(img);
       }
 
       const displayLabel = n.label.length > 28 ? n.label.slice(0, 26) + "…" : n.label;
@@ -3069,6 +3502,7 @@
     mmViewportGroup.appendChild(linksGroup);
     mmViewportGroup.appendChild(nodesGroup);
     svg.appendChild(mmViewportGroup);
+    renderMindMapLegend(visibleNodes);
     applyMindMapTransform();
     applyVisualIsolation();
   }
@@ -3318,6 +3752,8 @@
         ...item,
         _sheet_row: item._sheet_row ?? item._row ?? item.row ?? item.rowIndex ?? (idx + 2)
       }));
+      nodeStylesMap = (data.node_styles && typeof data.node_styles === "object") ? data.node_styles : {};
+      rebuildFactionRegistryFromStyles();
 
       const pendingCount = reportsData.filter(r => r.review_status === "Pending").length;
       document.getElementById("pending-badge").textContent = pendingCount;
